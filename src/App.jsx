@@ -1,0 +1,52 @@
+import { Routes, Route, Navigate } from 'react-router-dom'
+import { configurationManquante } from './lib/supabase'
+import { lireRole } from './lib/session'
+import BandeauHorsLigne from './composants/BandeauHorsLigne'
+import ConnexionEtudiant from './pages/etudiant/Connexion'
+import EspaceEtudiant from './pages/etudiant/Espace'
+import ConnexionChef from './pages/chef/Connexion'
+import DispositionChef from './pages/chef/Disposition'
+import TableauDeBord from './pages/chef/TableauDeBord'
+import Etudiants from './pages/chef/Etudiants'
+import Horaires from './pages/chef/Horaires'
+import Promotions from './pages/chef/Promotions'
+
+function Accueil() {
+  const role = lireRole()
+  if (role === 'etudiant') return <Navigate to="/etudiant" replace />
+  if (role === 'chef') return <Navigate to="/chef/tableau" replace />
+  return <ConnexionEtudiant />
+}
+
+export default function App() {
+  if (configurationManquante) {
+    return (
+      <main className="page etroite">
+        <div className="carte alerte">
+          <h1>Configuration manquante</h1>
+          <p>Les variables <code>VITE_SUPABASE_URL</code> et <code>VITE_SUPABASE_ANON_KEY</code> ne sont pas définies.
+            Voir <code>docs/INSTALLATION-V1.md</code>.</p>
+        </div>
+      </main>
+    )
+  }
+  return (
+    <>
+      <BandeauHorsLigne />
+      <Routes>
+        <Route path="/" element={<Accueil />} />
+        <Route path="/connexion" element={<ConnexionEtudiant />} />
+        <Route path="/etudiant" element={<EspaceEtudiant />} />
+        <Route path="/chef/connexion" element={<ConnexionChef />} />
+        <Route path="/chef" element={<DispositionChef />}>
+          <Route index element={<Navigate to="tableau" replace />} />
+          <Route path="tableau" element={<TableauDeBord />} />
+          <Route path="etudiants" element={<Etudiants />} />
+          <Route path="horaires" element={<Horaires />} />
+          <Route path="promotions" element={<Promotions />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </>
+  )
+}

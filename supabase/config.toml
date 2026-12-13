@@ -1,0 +1,13 @@
+# Configuration Supabase CLI (seules les options utiles au projet sont indiquées)
+# Remplacez project_id par l'identifiant de votre projet (Settings > General > Reference ID)
+project_id = "isipa-idiofa"
+
+# Les fonctions vérifient elles-mêmes les droits (connexion étudiant sans compte préalable)
+[functions.connexion]
+verify_jwt = false
+
+[functions.import-etudiants]
+verify_jwt = false
+
+[functions.gerer-etudiant]
+verify_jwt = false
