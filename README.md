@@ -1,1 +1,373 @@
-# isipa-eschool
+# ISIPA IDIOFA
+
+Application web installable (PWA) d'appui aux cours en ligne de l'ISIPA Idiofa.
+Elle relie chaque **promotion** à son cours Google Meet, conserve un **replay audio** des cours,
+permet le **suivi des présences**, une **messagerie interne** et un **mode examen**.
+
+> Contexte prioritaire : connexion Internet faible ou absente (RDC).
+> Toute fonctionnalité doit être pensée **hors ligne d'abord** et **légère en données**.
+
+---
+
+## Sommaire
+
+1. [Vocabulaire](#1-vocabulaire)
+2. [Rôles](#2-rôles)
+3. [Plan de livraison](#3-plan-de-livraison)
+4. [Choix techniques](#4-choix-techniques)
+5. [Règles de sécurité (à respecter à chaque commit)](#5-règles-de-sécurité)
+6. [Connexion des étudiants](#6-connexion-des-étudiants)
+7. [Modèle de données](#7-modèle-de-données)
+8. [Fonctionnement hors ligne](#8-fonctionnement-hors-ligne)
+9. [Spécifications audio (V2)](#9-spécifications-audio-v2)
+10. [Suivi et messagerie (V3)](#10-suivi-et-messagerie-v3)
+11. [Mode examen (V4)](#11-mode-examen-v4)
+12. [Structure du dépôt](#12-structure-du-dépôt)
+13. [Mise en place](#13-mise-en-place)
+14. [Méthode de travail (vibe coding)](#14-méthode-de-travail-vibe-coding)
+15. [Points à confirmer](#15-points-à-confirmer)
+16. [Journal des décisions](#16-journal-des-décisions)
+
+---
+
+## 1. Vocabulaire
+
+| Terme | Signification |
+|---|---|
+| **Promotion** | Groupe d'étudiants (l'université en compte **3**). Remplace le mot « section » partout. |
+| **Chef de section** | Rôle administrateur unique. Lance les cours, gère étudiants, replays, messages, examens. |
+| **Code d'accès** | Code personnel de l'étudiant : 2 lettres + 4 chiffres (ex. `KT-4827`). |
+| **Replay** | Enregistrement audio compressé d'un cours, découpé en fichiers d'environ 1 h. |
+
+---
+
+## 2. Rôles
+
+### Chef de section (un seul compte pour tout l'établissement)
+- Importe la liste des étudiants (telle que fournie) et génère les codes d'accès.
+- Saisit les horaires et les liens Meet (un lien permanent par promotion).
+- Lance et arrête le cours depuis la salle (PC avec Chrome).
+- Gère les replays : suppression avant 5 jours ou prolongation.
+- Désactive / réactive un étudiant (négligence, sanction).
+- Suit les présences, envoie des messages, organise les examens.
+- Dans Meet (en tant qu'organisateur) : retire ou coupe le micro d'un participant.
+
+### Étudiant
+- Se connecte avec **son nom + son code**, depuis **n'importe quel appareil**.
+- Voit uniquement les horaires et contenus de **sa promotion**.
+- Rejoint le cours en un clic, écoute ou télécharge les replays, reçoit les messages.
+
+---
+
+## 3. Plan de livraison
+
+Le plan est **modulable** : toute nouvelle fonctionnalité est ajoutée à la livraison la plus adaptée
+et notée dans le [journal des décisions](#16-journal-des-décisions).
+
+### V1 — Socle *(design simple et neutre)* — ✅ codée le 13/12/2026, à tester (voir `docs/INSTALLATION-V1.md`)
+- [x] Application installable (PWA) : Android, Windows, iPhone via Safari
+- [x] Connexion chef de section (email + mot de passe + validation en 2 étapes)
+- [x] Import de la liste des étudiants (Excel / CSV) par promotion
+- [x] Génération des codes d'accès + export de la liste + envoi par lien WhatsApp prérempli
+- [x] Connexion étudiant : nom + code, tout appareil, une seule session active
+- [x] Gestion des 3 promotions et de leur lien Meet (stocké en base, jamais dans le code)
+- [x] Horaires par promotion (saisie chef de section, consultation étudiant, visibles hors ligne)
+- [x] Bouton « Rejoindre le cours » vers Meet + journal des clics (base des présences)
+- [x] Copie des horaires d'une semaine vers la suivante
+- [x] Nouveau code, déconnexion forcée, suppression d'un étudiant
+- [x] Désactivation / réactivation d'un étudiant
+- [x] Déploiement automatique sur GitHub Pages
+
+### V2 — Replay + identité visuelle
+- [ ] Logo, couleurs, design final
+- [ ] Enregistrement audio compressé depuis le PC de la salle
+- [ ] Sauvegarde locale chaque minute, assemblage en fichiers d'environ 1 h
+- [ ] Envoi vers Google Drive (reprenable en cas de coupure)
+- [ ] Liste des replays par promotion, écoute en ligne
+- [ ] Téléchargement pour écoute hors ligne (« Mes cours téléchargés »)
+- [ ] Suppression automatique après 5 jours, prolongation par le chef de section
+
+### V3 — Suivi et communication
+- [ ] Messagerie : individuelle / par promotion / tous
+- [ ] Notifications sur le téléphone + secours par lien WhatsApp
+- [ ] Codes de présence annoncés pendant le cours
+- [ ] Tableau de bord : présents, absents (comparés à la liste de promotion), taux de présence par étudiant
+
+### V4 — Mode examen
+- [ ] Création d'un examen, durée, promotion concernée
+- [ ] Téléchargement préalable de l'examen verrouillé
+- [ ] Code de déverrouillage annoncé en salle
+- [ ] Chronomètre + fermeture automatique
+- [ ] Détection et signalement des sorties de l'application
+- [ ] Envoi différé des réponses si hors ligne
+
+---
+
+## 4. Choix techniques
+
+| Élément | Choix | Remarque |
+|---|---|---|
+| Application | PWA — Vite + React + `vite-plugin-pwa` | Installable, fonctionne hors ligne |
+| Hébergement | GitHub Pages | Gratuit, HTTPS ; dépôt public (voir §15) |
+| Base de données / comptes | Supabase (Postgres + Auth + Edge Functions + Realtime) | Offre gratuite |
+| Stockage audio | Google Drive (compte de l'institut) | V2 |
+| Visioconférence | Google Meet, 1 lien permanent par promotion | Lien stocké en base |
+| Tâches planifiées | GitHub Actions | Réveil Supabase, purge Drive (V2) |
+| APK / Windows | PWABuilder (optionnel) | N'apporte **aucun droit supplémentaire** par rapport au web |
+| Application native (Capacitor) | **Écartée pour la V1** | À reconsidérer si besoin |
+
+### Limites connues de Supabase gratuit
+- **Pas de hors-ligne automatique** : cache local (IndexedDB) et file d'envoi à coder nous-mêmes.
+- **Mise en pause après environ 7 jours sans activité** : une GitHub Action interroge la base chaque jour.
+- GitHub désactive les tâches planifiées d'un dépôt public sans activité depuis 60 jours : faire au moins un commit de temps en temps.
+
+---
+
+## 5. Règles de sécurité
+
+**Ne jamais mettre dans le dépôt GitHub (il est public) :**
+- la liste des étudiants (noms, emails, numéros WhatsApp) ;
+- les codes d'accès ;
+- les liens Meet ;
+- les clés secrètes (clé `service_role` Supabase, identifiants Google, etc.).
+
+**À faire :**
+- Variables publiques uniquement dans `.env` (non commité) ; modèle dans `.env.example`.
+- Secrets dans **GitHub → Settings → Secrets and variables → Actions** et dans les secrets des Edge Functions Supabase.
+- `.gitignore` contient : `.env`, `*.xlsx`, `*.csv`, `donnees/`.
+- **Row Level Security (RLS) activée sur toutes les tables.** Un étudiant ne lit que sa promotion ;
+  emails et téléphones visibles uniquement par le chef de section.
+- Compte chef de section protégé par validation en 2 étapes (TOTP).
+
+---
+
+## 6. Connexion des étudiants
+
+### Format du code
+- **2 lettres + 4 chiffres**, affiché `AB-1234`.
+- Lettres sans ambiguïté : `I` et `O` exclues (confusion avec 1 et 0) → 24 lettres.
+- 24 × 24 × 10 000 = **5 760 000 combinaisons**, chaque code est **unique**.
+- Généré aléatoirement par le serveur (générateur cryptographique), jamais choisi à la main.
+- La saisie accepte minuscules, espaces et absence de tiret (`ab1234` = `AB-1234`).
+
+### Vérification
+La connexion demande **le nom + le code** :
+1. La promotion est déduite du code (pas besoin de la choisir).
+2. Le nom est comparé de façon **tolérante** au nom enregistré tel que fourni dans la liste :
+   - majuscules / minuscules ignorées, accents ignorés, espaces multiples ignorés ;
+   - **ordre des mots indifférent** (nom, postnom, prénom dans n'importe quel ordre) ;
+   - les noms de la liste ont des formats variés (nom + postnom + prénom, nom + prénom, nom + postnom) :
+     l'étudiant doit saisir **les mêmes mots** que la liste, dans l'ordre qu'il veut.
+3. Pas de code PIN (décision du 13/12/2026).
+
+### Garde-fous
+- **Tout appareil autorisé** (téléphone déchargé, ordinateur d'un ami, cybercafé).
+- **Une seule session active** : une nouvelle connexion déconnecte l'appareil précédent.
+- **5 essais ratés → blocage de 15 minutes** pour ce nom et cet appareil.
+- Code oublié ou volé → le chef de section **régénère** le code (l'ancien devient invalide).
+- Étudiant désactivé → connexion refusée, sessions en cours fermées.
+
+### Mise en œuvre prévue (Supabase)
+- À l'import, chaque étudiant reçoit un compte Supabase Auth interne
+  (email technique `<id>@etudiants.isipa-idiofa.local`, mot de passe = code). Le code n'est donc stocké que **haché**.
+- Edge Function `connexion` : reçoit nom + code → limite les essais → vérifie le nom →
+  ouvre la session → ferme les autres sessions → renvoie la session à l'application.
+- Le chef de section voit le code **une seule fois** à la génération (export + envoi WhatsApp).
+
+---
+
+## 7. Modèle de données
+
+### V1 (fichier `supabase/migrations/20261213000000_v1_socle.sql`)
+```
+promotions        id (1..3), nom, lien_meet, ordre
+chefs             auth_user_id   (comptes chef de section ; un seul au départ)
+etudiants         id, promotion_id, nom_tel_que_fourni, email, whatsapp, auth_user_id,
+                  code_empreinte (HMAC du code, jamais le code en clair), actif,
+                  session_active (seule session valable), derniere_connexion, cree_le
+horaires          id, promotion_id, date, heure_debut, heure_fin, intitule_cours, enseignant
+clics_rejoindre   id (créé par l'appareil), etudiant_id, horaire_id, horodatage, recu_le
+tentatives        nom_cle, appareil, ip, reussie, horodatage   (limitation des essais)
+```
+La comparaison des noms se fait au moment de la connexion (pas de colonne « nom normalisé »).
+
+### Ajouts prévus
+```
+V2  replays            id, promotion_id, horaire_id, partie, duree, taille, drive_file_id,
+                       expire_le, prolonge
+V3  messages           id, auteur, cible_type (etudiant|promotion|tous), cible_id, contenu, envoye_le
+    messages_lus       message_id, etudiant_id, lu_le
+    codes_presence     id, horaire_id, code, valide_de, valide_jusqu
+    presences          id, etudiant_id, code_presence_id, horodatage
+V4  examens            id, promotion_id, titre, duree_minutes, code_deverrouillage_hache, contenu_chiffre
+    copies             id, examen_id, etudiant_id, reponses, debut, fin, envoye_le
+    sorties_examen     id, copie_id, debut, duree_secondes, type
+```
+
+---
+
+## 8. Fonctionnement hors ligne
+
+Principes valables pour toutes les livraisons :
+- L'interface (pages, styles, scripts) est mise en cache par le service worker : l'application s'ouvre sans réseau.
+- Les données consultées (horaires, messages, liste des replays) sont copiées dans IndexedDB.
+- Toute action faite hors ligne (clic, message, réponse d'examen, code de présence) va dans une **file d'attente**
+  envoyée automatiquement au retour du réseau, avec l'heure réelle de l'action.
+- Un indicateur visible signale « Hors ligne — données du JJ/MM à HH:MM ».
+- Demander `navigator.storage.persist()` pour éviter que le navigateur efface les fichiers.
+- **iPhone** : l'application doit être ajoutée à l'écran d'accueil, sinon Safari peut effacer les données.
+
+---
+
+## 9. Spécifications audio (V2)
+
+> La compression est un **point capital** du projet : ne jamais l'abandonner ni l'affaiblir.
+
+| Paramètre | Valeur |
+|---|---|
+| Format | Opus (WebM), **mono** |
+| Débit | **16 kbps** par défaut (voix), 24 kbps en option |
+| Poids | environ **7 Mo / heure** à 16 kbps (environ 43 Mo pour un cours de 6 h) |
+| Sauvegarde locale | toutes les **minutes** (perte maximale : 1 minute) |
+| Fichiers publiés | morceaux d'environ **1 heure** (`Promo1_2026-12-14_partie2.webm`) |
+| Envoi Drive | upload **reprenable**, nouvel essai automatique |
+| Conservation | **5 jours**, puis suppression automatique (GitHub Action quotidienne) sauf prolongation |
+| Appareil | PC de la salle avec **Chrome** (Meet dans un onglet, enregistrement dans l'application) |
+
+À tester dès le début de la V2 : lecture sur iPhone (Safari). Changer de format si nécessaire.
+
+---
+
+## 10. Suivi et messagerie (V3)
+
+### Présence
+- Un clic sur « Rejoindre » ne prouve pas que l'étudiant reste jusqu'à la fin.
+- Le chef de section annonce **2 à 3 codes de présence** pendant le cours ; l'étudiant les saisit dans l'application
+  (même hors ligne : envoyés plus tard avec l'heure de saisie).
+- **Absent** = inscrit dans la liste de la promotion et aucun code validé.
+- Le tableau de bord affiche : présents en direct, absents, taux de présence par étudiant et par cours.
+
+### Messagerie
+- 3 cibles : **un étudiant**, **une promotion**, **tous**.
+- Temps réel (Supabase Realtime) + notifications sur le téléphone.
+- Bouton de secours « Envoyer aussi par WhatsApp » (lien `wa.me` prérempli).
+
+### Retrait d'un participant
+- Pendant le cours : **dans Meet** (retirer, couper le micro).
+- Dans l'application : **désactiver** l'étudiant (plus d'accès au lien, aux replays, aux messages).
+- Réglage Meet : activer « demander à rejoindre » ; changer le lien de la promotion en cas de fuite.
+
+---
+
+## 11. Mode examen (V4)
+
+**Réalisable :**
+- Détection des sorties de l'application (changement d'application, perte du plein écran) → signalement au chef de section.
+- Chronomètre basé sur le temps écoulé de l'appareil (insensible au changement d'heure).
+- Fermeture automatique et envoi des réponses à la fin du temps.
+- Examen téléchargé à l'avance, déverrouillé par un code annoncé en salle ; fonctionne hors ligne.
+
+**Non réalisable sans application native :**
+- Bloquer réellement les autres applications.
+- Empêcher l'usage d'un second appareil : la surveillance en salle reste nécessaire.
+
+---
+
+## 12. Structure du dépôt
+
+```
+isipa-idiofa/
+├── README.md
+├── docs/INSTALLATION-V1.md
+├── .env.example · .gitignore · index.html · package.json · vite.config.js
+├── public/icones/                 icônes provisoires (design final en V2)
+├── src/
+│   ├── main.jsx · App.jsx · styles.css
+│   ├── composants/                Modale, bandeau hors ligne, bouton d'installation
+│   ├── lib/
+│   │   ├── supabase.js            client + appel des fonctions serveur
+│   │   ├── horsligne.js           cache IndexedDB + file d'attente
+│   │   ├── codes.js · noms.js     format des codes, comparaison des noms
+│   │   ├── whatsapp.js            liens WhatsApp préremplis (+243)
+│   │   └── dates.js · csv.js · session.js
+│   └── pages/
+│       ├── etudiant/              Connexion, Espace (horaires + Rejoindre)
+│       └── chef/                  Connexion (2 étapes), TableauDeBord, Etudiants,
+│                                  ImportEtudiants, CodesGeneres, Horaires, Promotions
+├── supabase/
+│   ├── config.toml
+│   ├── migrations/20261213000000_v1_socle.sql
+│   └── functions/
+│       ├── _shared/outils.ts      codes, empreintes, noms, contrôle chef
+│       ├── connexion/             nom + code → session (une seule active)
+│       ├── import-etudiants/      import + génération des codes
+│       └── gerer-etudiant/        nouveau code, déconnexion, suppression
+└── .github/workflows/             deploiement · fonctions-supabase · reveil-supabase
+```
+
+---
+
+## 13. Mise en place
+
+Guide pas à pas (sans terminal) : **[docs/INSTALLATION-V1.md](docs/INSTALLATION-V1.md)**.
+
+Résumé :
+1. Projet Supabase → exécuter la migration SQL → désactiver les inscriptions libres → créer le compte chef de section.
+2. Secret `CODE_PEPPER` dans Supabase (ne jamais le changer).
+3. Dépôt GitHub public → secrets `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_PROJECT_REF`, `SUPABASE_ACCESS_TOKEN`.
+4. Pages → Source : GitHub Actions → lancer les deux déploiements.
+
+Développement local (facultatif) : `npm install`, copier `.env.example` en `.env`, puis `npm run dev`.
+
+### Automatisations GitHub Actions
+| Fichier | Rôle |
+|---|---|
+| `deploiement.yml` | Construit et publie l'application à chaque envoi sur `main` |
+| `fonctions-supabase.yml` | Déploie les fonctions serveur quand `supabase/functions/` change |
+| `reveil-supabase.yml` | Requête quotidienne pour éviter la mise en pause de Supabase |
+
+---
+
+## 14. Méthode de travail (vibe coding)
+
+- **Une fonctionnalité par demande** à l'IA, testée avant de passer à la suivante.
+- Toujours donner à l'IA ce README (ou la section concernée) comme contexte.
+- Une branche par fonctionnalité (`v1-connexion`, `v1-horaires`…), fusion dans `main` après test.
+- Messages de commit clairs : `v1: ajoute la connexion nom + code`.
+- Tester **en mode avion** chaque fonctionnalité qui doit marcher hors ligne.
+- Tester sur un téléphone Android d'entrée de gamme et sur un iPhone.
+- Cocher les cases du [plan de livraison](#3-plan-de-livraison) et compléter le [journal](#16-journal-des-décisions).
+- Avant chaque commit : vérifier qu'aucune donnée de la §5 n'est incluse.
+
+---
+
+## 15. Points à confirmer
+
+| # | Question | Hypothèse retenue en attendant |
+|---|---|---|
+| 3 | Effectif par promotion ? | Quelques centaines au total |
+| 4 | Compte Google utilisé pour Meet et Drive ? | Un compte de l'institut |
+| 5 | Qui saisit les horaires, à quelle fréquence ? Cours simultanés pour les 3 promotions ? | Le chef de section, chaque semaine |
+| 6 | Équipement de la salle (PC, Chrome, micro, Internet) ? | PC portable + Chrome + connexion faible |
+| 7 | Type d'examens (QCM, texte, photo de copie) et correction ? | QCM corrigés automatiquement + questions ouvertes corrigées par l'enseignant |
+| 8 | Accord pour un dépôt GitHub public ? | Oui, sans aucune donnée sensible |
+
+---
+
+## 16. Journal des décisions
+
+| Date | Décision |
+|---|---|
+| 13/12/2026 | Nom de l'application : **ISIPA IDIOFA** ; PWA hébergée sur GitHub Pages |
+| 13/12/2026 | « Section » remplacé par **promotion** (3 promotions) ; rôle admin = **chef de section** (compte unique) |
+| 13/12/2026 | **Un lien Meet permanent par promotion**, stocké en base (pas dans le code) |
+| 13/12/2026 | Audio compressé obligatoire ; fichiers d'environ **1 h**, sauvegarde locale chaque minute |
+| 13/12/2026 | Replays conservés **5 jours**, suppression automatique, prolongation possible |
+| 13/12/2026 | **Supabase** retenu à la place de Firebase |
+| 13/12/2026 | Connexion **nom + code** (2 lettres + 4 chiffres), tout appareil, une session active, **sans PIN** |
+| 13/12/2026 | Liste des étudiants enregistrée **telle que fournie** (formats de noms variés) |
+| 13/12/2026 | **Capacitor écarté** pour la V1 |
+| 13/12/2026 | Plan en **4 livraisons** modulables ; design et logo en **V2** |
+| 13/12/2026 | Accord des enseignants non requis (cours en ligne déjà organisés par l'université) |
+| 13/12/2026 | V1 codée : React + Vite, connexion par fonction serveur, codes stockés en empreinte HMAC, une session active contrôlée par la base |
+| 13/12/2026 | Fonctions Supabase déployées par GitHub Actions (aucun terminal nécessaire) |

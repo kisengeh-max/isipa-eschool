@@ -1,0 +1,39 @@
+import { defineConfig, loadEnv } from 'vite'
+import react from '@vitejs/plugin-react'
+import { VitePWA } from 'vite-plugin-pwa'
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '')
+  const base = env.VITE_BASE || '/isipa-idiofa/'
+  return {
+    base,
+    plugins: [
+      react(),
+      VitePWA({
+        registerType: 'autoUpdate',
+        includeAssets: ['icones/apple-touch-icon.png', 'icones/favicon.png'],
+        manifest: {
+          name: 'ISIPA IDIOFA',
+          short_name: 'ISIPA IDIOFA',
+          description: 'Cours en ligne, horaires et replays de l\'ISIPA Idiofa',
+          lang: 'fr',
+          start_url: base,
+          scope: base,
+          display: 'standalone',
+          orientation: 'portrait',
+          background_color: '#ffffff',
+          theme_color: '#1f4e79',
+          icons: [
+            { src: 'icones/icone-192.png', sizes: '192x192', type: 'image/png' },
+            { src: 'icones/icone-512.png', sizes: '512x512', type: 'image/png' },
+            { src: 'icones/icone-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+          ]
+        },
+        workbox: {
+          navigateFallback: base + 'index.html',
+          globPatterns: ['**/*.{js,css,html,png,svg,ico,webmanifest}']
+        }
+      })
+    ]
+  }
+})
