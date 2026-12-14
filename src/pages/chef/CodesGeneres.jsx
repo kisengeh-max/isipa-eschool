@@ -8,7 +8,8 @@ import { dateISO } from '../../lib/dates'
  * Affiche les codes qui viennent d'être générés.
  * Ils ne sont visibles qu'ICI : le serveur ne garde qu'une empreinte.
  */
-export default function CodesGeneres({ resultats, nomPromotion, onFermer }) {
+export default function CodesGeneres({ resultats, nomPromotion, filieres = [], onFermer }) {
+  const nomFiliere = (id) => filieres.find((f) => f.id === Number(id))?.nom ?? ''
   const [envoyes, setEnvoyes] = useState({})
   const [exporte, setExporte] = useState(false)
   const reussis = resultats.filter((r) => r.code)
@@ -16,9 +17,9 @@ export default function CodesGeneres({ resultats, nomPromotion, onFermer }) {
 
   function exporter() {
     telechargerCSV(
-      `codes-${(nomPromotion || 'promotion').replace(/\s+/g, '-')}-${dateISO()}.csv`,
-      ['Nom', 'Promotion', 'Code', 'WhatsApp', 'Email'],
-      reussis.map((r) => [r.nom, nomPromotion, r.code, r.whatsapp ?? '', r.email ?? ''])
+      `codes-${(nomPromotion || 'etudiants').replace(/\s+/g, '-')}-${dateISO()}.csv`,
+      ['Nom', 'Filière', 'Code', 'WhatsApp', 'Email'],
+      reussis.map((r) => [r.nom, nomFiliere(r.filiere_id) || nomPromotion || '', r.code, r.whatsapp ?? '', r.email ?? ''])
     )
     setExporte(true)
   }
@@ -45,13 +46,14 @@ export default function CodesGeneres({ resultats, nomPromotion, onFermer }) {
         </div>
       )}
       <table className="tableau">
-        <thead><tr><th>Nom</th><th>Code</th><th>Envoi</th></tr></thead>
+        <thead><tr><th>Nom</th><th>Filière</th><th>Code</th><th>Envoi</th></tr></thead>
         <tbody>
           {reussis.map((r, i) => {
             const lien = lienWhatsApp(r.whatsapp, messageCode(r.nom, r.code))
             return (
               <tr key={i} className={envoyes[i] ? 'envoye' : ''}>
                 <td>{r.nom}</td>
+                <td className="aide">{nomFiliere(r.filiere_id)}</td>
                 <td><code className="code">{r.code}</code></td>
                 <td>
                   {lien

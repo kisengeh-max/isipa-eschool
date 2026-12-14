@@ -13,8 +13,8 @@ export default defineConfig(({ mode }) => {
         registerType: 'autoUpdate',
         includeAssets: ['icones/apple-touch-icon.png', 'icones/favicon.png'],
         manifest: {
-          name: 'ISIPA IDIOFA',
-          short_name: 'ISIPA IDIOFA',
+          name: 'ISIPA E-SCHOOL',
+          short_name: 'E-SCHOOL',
           description: 'Cours en ligne, horaires et replays de l\'ISIPA Idiofa',
           lang: 'fr',
           start_url: base,
@@ -31,6 +31,9 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           navigateFallback: base + 'index.html',
+          skipWaiting: true,
+          clientsClaim: true,
+          cleanupOutdatedCaches: true,
           globPatterns: ['**/*.{js,css,html,png,svg,ico,webmanifest}']
         }
       })

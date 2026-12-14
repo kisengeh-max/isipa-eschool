@@ -16,7 +16,7 @@ export function adresseApplication() {
 
 export function messageCode(nom, code) {
   return `Bonjour ${nom},\n\n` +
-    `Voici votre code d'accès à l'application ISIPA IDIOFA : *${code}*\n\n` +
+    `Voici votre code d'accès à l'application ISIPA E-SCHOOL : *${code}*\n\n` +
     `Pour vous connecter, ouvrez ${adresseApplication()} puis saisissez :\n` +
     `• votre nom : ${nom}\n` +
     `• votre code : ${code}\n\n` +

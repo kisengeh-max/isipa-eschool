@@ -1,4 +1,4 @@
-/* ISIPA IDIOFA — styles V1 (sobres, pensés pour téléphone). L'identité visuelle arrive en V2. */
+/* ISIPA E-SCHOOL — styles V1 (sobres, pensés pour téléphone). L'identité visuelle arrive en V2. */
 :root {
   --bleu: #1f4e79;
   --bleu-clair: #e8f0f8;
@@ -167,3 +167,19 @@ input:focus, select:focus { outline: 2px solid var(--bleu); outline-offset: 1px;
   .deux-colonnes { grid-template-columns: 1fr; }
   .barre-chef nav { order: 3; flex-basis: 100%; }
 }
+
+/* V1.4 : filières et import */
+.onglets.petits button { padding: 0.35rem 0.7rem; font-size: 0.85rem; font-weight: 500; }
+.ligne-import { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--bord); padding: 0.4rem 0; }
+.ligne-import label.case { margin: 0; }
+.ligne-import select { width: auto; flex: 1; min-width: 220px; margin: 0; }
+.grille-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-bottom: 0.6rem; }
+.grille-stats .carte { margin: 0; text-align: center; padding: 0.6rem; }
+.grille-stats .chiffre { display: block; font-size: 1.6rem; }
+details { background: #fff; border: 1px solid var(--bord); border-radius: var(--rayon); padding: 0.6rem 0.8rem; margin-bottom: 0.6rem; }
+details summary { cursor: pointer; font-weight: 600; }
+.carte.alerte select { margin: 0.5rem 0; }
+.filieres { margin-top: 1rem; border-top: 1px solid var(--bord); padding-top: 0.5rem; }
+.ligne-filiere { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin-bottom: 0.4rem; }
+.ligne-filiere input { flex: 1; min-width: 140px; margin: 0; padding: 0.5rem 0.6rem; }
+.code-origine { flex-basis: 100%; margin: 0; }

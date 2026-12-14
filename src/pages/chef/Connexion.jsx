@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { NOM_APP, INITIALES_APP } from '../../config'
 import { supabase } from '../../lib/supabase'
 import { ecrireRole } from '../../lib/session'
 
@@ -40,8 +41,8 @@ export default function ConnexionChef() {
   return (
     <main className="page etroite">
       <header className="marque">
-        <div className="logo">II</div>
-        <h1>ISIPA IDIOFA</h1>
+        <div className="logo">{INITIALES_APP}</div>
+        <h1>{NOM_APP}</h1>
         <p className="sous-titre">Espace chef de section</p>
       </header>
 

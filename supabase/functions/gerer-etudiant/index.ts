@@ -1,7 +1,80 @@
-// Actions sensibles sur un étudiant : nouveau code, suppression. Réservé au chef de section.
+// Actions sensibles réservées aux chefs de section :
+//  - étudiants : nouveau code, déconnexion, suppression
+//  - chefs de section (V1.3) : lister, ajouter, nouveau mot de passe provisoire, retirer
+// (les actions « chef_* » sont regroupées ici pour ne pas modifier le fichier de déploiement)
 import {
   CORS, reponse, erreur, verifierChef, nouveauCodeUnique, motDePasseInterne, afficherCode,
+  motDePasseProvisoire,
 } from "../_shared/outils.ts";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
+
+const FORMAT_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+async function actionsChefs(admin: SupabaseClient, moi: string, corps: Record<string, string>): Promise<Response> {
+  if (corps.action === "chef_lister") {
+    const { data: chefs, error } = await admin.from("chefs").select("auth_user_id, doit_changer_mdp, cree_le").order("cree_le");
+    if (error) return erreur("Lecture impossible.", 500);
+    const liste = [];
+    for (const c of chefs ?? []) {
+      const { data } = await admin.auth.admin.getUserById(c.auth_user_id);
+      liste.push({
+        id: c.auth_user_id,
+        email: data.user?.email ?? "(inconnu)",
+        mot_de_passe_provisoire: c.doit_changer_mdp,
+        derniere_connexion: data.user?.last_sign_in_at ?? null,
+        cree_le: c.cree_le,
+        moi: c.auth_user_id === moi,
+      });
+    }
+    return reponse({ chefs: liste });
+  }
+
+  if (corps.action === "chef_ajouter") {
+    const email = (corps.email ?? "").trim().toLowerCase();
+    if (!FORMAT_EMAIL.test(email)) return erreur("Adresse email invalide.");
+    const mdp = motDePasseProvisoire();
+    const { data, error } = await admin.auth.admin.createUser({
+      email, password: mdp, email_confirm: true, app_metadata: { role: "chef_isipa" },
+    });
+    if (error || !data.user) {
+      if (/already|registered|exists/i.test(error?.message ?? "")) {
+        return erreur("Cet email est déjà utilisé dans le projet (peut-être par ORÉA). Utilisez une autre adresse.", 409);
+      }
+      return erreur("Création du compte impossible.", 500);
+    }
+    const { error: errIns } = await admin.from("chefs").insert({ auth_user_id: data.user.id, doit_changer_mdp: true });
+    if (errIns) {
+      await admin.auth.admin.deleteUser(data.user.id);
+      return erreur("Enregistrement impossible.", 500);
+    }
+    return reponse({ email, mot_de_passe_provisoire: mdp });
+  }
+
+  // Les actions suivantes portent sur un chef existant
+  const cible = corps.chef_id ?? "";
+  const { data: chef } = await admin.from("chefs").select("auth_user_id").eq("auth_user_id", cible).maybeSingle();
+  if (!chef) return erreur("Chef de section introuvable.", 404);
+
+  if (corps.action === "chef_reinitialiser") {
+    const mdp = motDePasseProvisoire();
+    const { data, error } = await admin.auth.admin.updateUserById(cible, { password: mdp });
+    if (error) return erreur("Réinitialisation impossible.", 500);
+    await admin.from("chefs").update({ doit_changer_mdp: true }).eq("auth_user_id", cible);
+    return reponse({ email: data.user?.email, mot_de_passe_provisoire: mdp });
+  }
+
+  if (corps.action === "chef_retirer") {
+    if (cible === moi) return erreur("Vous ne pouvez pas retirer votre propre compte.");
+    const { count } = await admin.from("chefs").select("auth_user_id", { count: "exact", head: true });
+    if ((count ?? 0) <= 1) return erreur("Il doit rester au moins un chef de section.");
+    // Le compte a été créé pour ISIPA : on le supprime entièrement
+    const { error } = await admin.auth.admin.deleteUser(cible);
+    if (error) return erreur("Retrait impossible.", 500);
+    return reponse({ ok: true });
+  }
+
+  return erreur("Action inconnue.");
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -11,8 +84,10 @@ Deno.serve(async (req) => {
   if (!chef.ok) return chef.rep;
   const admin = chef.admin;
 
-  let corps: { action?: string; etudiant_id?: string };
+  let corps: Record<string, string>;
   try { corps = await req.json(); } catch { return erreur("Requête invalide."); }
+
+  if ((corps.action ?? "").startsWith("chef_")) return actionsChefs(admin, chef.userId, corps);
 
   const { data: etu } = await admin.from("etudiants")
     .select("id, auth_user_id, nom_tel_que_fourni, whatsapp")

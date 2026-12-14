@@ -121,7 +121,7 @@ export default function EspaceEtudiant() {
     <main className="page etroite">
       <header className="entete-espace">
         <div>
-          <p className="sous-titre">{profil?.promotion?.nom ?? 'Ma promotion'}</p>
+          <p className="sous-titre">{profil?.filiere ? `${profil.filiere} · ` : ''}{profil?.promotion?.nom ?? 'Ma promotion'}</p>
           <h1 className="nom-etudiant">{profil?.nom ?? '…'}</h1>
         </div>
         <button className="bouton lien" onClick={() => deconnecter()}>Déconnexion</button>

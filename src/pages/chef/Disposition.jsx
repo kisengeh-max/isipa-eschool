@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { NOM_APP, INITIALES_APP } from '../../config'
 import { supabase } from '../../lib/supabase'
 import { ecrireRole } from '../../lib/session'
 import ChangerMotDePasse from './ChangerMotDePasse'
@@ -35,8 +36,8 @@ export default function DispositionChef() {
     return (
       <main className="page etroite">
         <header className="marque">
-          <div className="logo">II</div>
-          <h1>ISIPA IDIOFA</h1>
+          <div className="logo">{INITIALES_APP}</div>
+          <h1>{NOM_APP}</h1>
           <p className="sous-titre">Espace chef de section</p>
         </header>
         <ChangerMotDePasse obligatoire onTermine={() => setTimeout(() => setMdpProvisoire(false), 1200)} />
@@ -48,12 +49,13 @@ export default function DispositionChef() {
   return (
     <div className="chef">
       <header className="barre-chef">
-        <strong className="titre-barre">ISIPA IDIOFA</strong>
+        <strong className="titre-barre">{NOM_APP}</strong>
         <nav>
           <NavLink to="/chef/tableau">Tableau de bord</NavLink>
           <NavLink to="/chef/etudiants">Étudiants</NavLink>
           <NavLink to="/chef/horaires">Horaires</NavLink>
           <NavLink to="/chef/promotions">Promotions</NavLink>
+          <NavLink to="/chef/chefs">Chefs de section</NavLink>
           <NavLink to="/chef/compte">Mon compte</NavLink>
         </nav>
         <button className="bouton lien clair" onClick={deconnecter}>Déconnexion</button>

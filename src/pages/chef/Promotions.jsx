@@ -1,16 +1,20 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
-import { chargerPromotions } from './donnees'
+import { chargerPromotions, chargerFilieres } from './donnees'
+import Filieres from './Filieres'
 
 const FORMAT_MEET = /^https:\/\/meet\.google\.com\/[A-Za-z0-9-]+$/
 
 export default function Promotions() {
   const [promos, setPromos] = useState([])
+  const [filieres, setFilieres] = useState([])
+  const chargerF = () => chargerFilieres().then(setFilieres).catch(() => {})
   const [message, setMessage] = useState('')
   const [erreur, setErreur] = useState('')
 
   useEffect(() => {
     chargerPromotions().then(setPromos).catch(() => setErreur('Chargement impossible. Vérifiez la connexion.'))
+    chargerF()
   }, [])
 
   const modifier = (id, champ, valeur) =>
@@ -32,7 +36,7 @@ export default function Promotions() {
 
   return (
     <>
-      <h1>Promotions et liens Meet</h1>
+      <h1>Promotions, filières et liens Meet</h1>
       <p className="aide">
         Un lien Meet <strong>permanent</strong> par promotion. Créez-le une fois dans Google Meet
         (ou Google Agenda, réunion récurrente) avec le compte Google de l'institut, puis collez-le ici.
@@ -42,7 +46,8 @@ export default function Promotions() {
       {message && <p className="succes" role="status">{message}</p>}
       <div className="grille">
         {promos.map((p) => (
-          <form key={p.id} className="carte" onSubmit={(e) => { e.preventDefault(); enregistrer(p) }}>
+          <div key={p.id} className="carte">
+          <form onSubmit={(e) => { e.preventDefault(); enregistrer(p) }}>
             <label>Nom de la promotion
               <input value={p.nom} onChange={(e) => modifier(p.id, 'nom', e.target.value)} />
             </label>
@@ -53,6 +58,8 @@ export default function Promotions() {
             {p.lien_meet && <a href={p.lien_meet} target="_blank" rel="noreferrer" className="aide">Tester le lien ↗</a>}
             <button className="bouton principal">Enregistrer</button>
           </form>
+          <Filieres promotion={p} filieres={filieres.filter((f) => f.promotion_id === p.id)} onChange={chargerF} />
+          </div>
         ))}
       </div>
       <div className="carte aide">

@@ -12,7 +12,7 @@ export async function chargerEtudiants() {
   const tous = []
   for (let debut = 0; ; debut += 1000) {
     const { data, error } = await supabase.from('etudiants')
-      .select('id, promotion_id, nom_tel_que_fourni, email, whatsapp, actif, derniere_connexion, cree_le')
+      .select('id, promotion_id, filiere_id, nom_tel_que_fourni, email, whatsapp, actif, derniere_connexion, cree_le')
       .order('nom_tel_que_fourni')
       .range(debut, debut + 999)
     if (error) throw error
@@ -20,4 +20,11 @@ export async function chargerEtudiants() {
     if (data.length < 1000) break
   }
   return tous
+}
+
+/** Filières (listes) de toutes les promotions */
+export async function chargerFilieres() {
+  const { data, error } = await supabase.from('filieres').select('*').order('promotion_id').order('ordre').order('id')
+  if (error) throw error
+  return data
 }

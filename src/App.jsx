@@ -11,6 +11,7 @@ import Etudiants from './pages/chef/Etudiants'
 import Horaires from './pages/chef/Horaires'
 import Promotions from './pages/chef/Promotions'
 import Compte from './pages/chef/Compte'
+import Chefs from './pages/chef/Chefs'
 
 function Accueil() {
   const role = lireRole()
@@ -46,6 +47,7 @@ export default function App() {
           <Route path="horaires" element={<Horaires />} />
           <Route path="promotions" element={<Promotions />} />
           <Route path="compte" element={<Compte />} />
+          <Route path="chefs" element={<Chefs />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

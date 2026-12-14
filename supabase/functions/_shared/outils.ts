@@ -109,7 +109,7 @@ export function lireJeton(jeton: string): Record<string, unknown> {
 }
 
 /** Vérifie que l'appel vient d'un chef de section */
-export async function verifierChef(req: Request): Promise<{ ok: true; admin: SupabaseClient } | { ok: false; rep: Response }> {
+export async function verifierChef(req: Request): Promise<{ ok: true; admin: SupabaseClient; userId: string } | { ok: false; rep: Response }> {
   const jeton = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!jeton) return { ok: false, rep: erreur("Non connecté.", 401) };
   const admin = clientAdmin();
@@ -117,7 +117,7 @@ export async function verifierChef(req: Request): Promise<{ ok: true; admin: Sup
   if (error || !data.user) return { ok: false, rep: erreur("Session invalide.", 401) };
   const { data: chef } = await admin.from("chefs").select("auth_user_id").eq("auth_user_id", data.user.id).maybeSingle();
   if (!chef) return { ok: false, rep: erreur("Réservé au chef de section.", 403) };
-  return { ok: true, admin };
+  return { ok: true, admin, userId: data.user.id };
 }
 
 /** Crée un code unique (vérifie qu'il n'existe pas déjà) */
@@ -129,4 +129,12 @@ export async function nouveauCodeUnique(admin: SupabaseClient): Promise<{ code: 
     if (!data) return { code, empreinte };
   }
   throw new Error("Impossible de générer un code unique.");
+}
+
+/** Mot de passe provisoire lisible (sans caractères ambigus), ex. « Provi-K7m4Qx9P » */
+export function motDePasseProvisoire(): string {
+  const car = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+  let s = "";
+  for (let i = 0; i < 8; i++) s += car[entierAleatoire(car.length)];
+  return `Provi-${s}`;
 }

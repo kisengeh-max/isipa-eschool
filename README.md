@@ -1,4 +1,4 @@
-# ISIPA IDIOFA
+# ISIPA E-SCHOOL
 
 Application web installable (PWA) d'appui aux cours en ligne de l'ISIPA Idiofa.
 Elle relie chaque **promotion** à son cours Google Meet, conserve un **replay audio** des cours,
@@ -376,3 +376,5 @@ Développement local (facultatif) : `npm install`, copier `.env.example` en `.en
 | 14/12/2026 | V2 : le Drive ISIPA utilisera le compte Google de l'institut, séparé de la configuration Google d'ORÉA orbit |
 | 14/12/2026 | V1.1 : **plusieurs chefs de section** possibles, mêmes droits ; création avec mot de passe **provisoire** remplacé obligatoirement à la 1re connexion (l'assistant ne connaît jamais le mot de passe du chef) |
 | 14/12/2026 | V1.2 : **validation en 2 étapes supprimée** (connexions lentes, codes de 30 s) ; chefs de section par email + mot de passe de 12 caractères minimum ; comptes existants conservés |
+| 14/12/2026 | V1.3 : nom de l'application **ISIPA E-SCHOOL** (modifiable dans `src/config.js`) ; page **Chefs de section** (ajout avec mot de passe provisoire, mot de passe oublié, retrait) ; mise à jour automatique de l'application sur les téléphones |
+| 14/12/2026 | V1.4 : **filières** dans les promotions (Promotion 1 : L1 IG, L1 TMR, L1 MARK, L1 CPTE, L1 FISC ; Promotion 2 : L2 IG, L2 TMR, L2 MARK, L2 CPTE, L2 FISC), renommables ; listes vides affichées ; **import intelligent** (toutes les feuilles, colonne filière, nom de feuille ou ligne-titre) qui **complète** les étudiants existants (email, WhatsApp, filière) au lieu de créer des doublons |

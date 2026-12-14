@@ -1,5 +1,7 @@
-// Import d'étudiants (liste telle que fournie) + génération des codes.
+// Création d'étudiants (liste telle que fournie) + génération des codes.
+// Chaque étudiant est rattaché à une filière (V1.4) ; sa promotion en découle.
 // Réservé au chef de section. Les codes ne sont renvoyés qu'UNE SEULE FOIS.
+// (La mise à jour des étudiants existants se fait directement depuis l'application.)
 import {
   CORS, reponse, erreur, verifierChef, nouveauCodeUnique,
   motDePasseInterne, emailInterne, afficherCode,
@@ -7,7 +9,7 @@ import {
 
 const MAX_PAR_ENVOI = 50;
 
-type Ligne = { nom?: string; email?: string; whatsapp?: string };
+type Ligne = { nom?: string; email?: string; whatsapp?: string; filiere_id?: number };
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -17,13 +19,15 @@ Deno.serve(async (req) => {
   if (!chef.ok) return chef.rep;
   const admin = chef.admin;
 
-  let corps: { promotion_id?: number; etudiants?: Ligne[] };
+  let corps: { etudiants?: Ligne[] };
   try { corps = await req.json(); } catch { return erreur("Requête invalide."); }
 
-  const promotionId = Number(corps.promotion_id);
   const lignes = Array.isArray(corps.etudiants) ? corps.etudiants : [];
-  if (![1, 2, 3].includes(promotionId)) return erreur("Promotion invalide.");
   if (lignes.length === 0) return erreur("Aucun étudiant à importer.");
+
+  // Filières existantes -> promotion
+  const { data: filieres } = await admin.from("filieres").select("id, promotion_id");
+  const promoDeFiliere = new Map((filieres ?? []).map((f) => [f.id, f.promotion_id]));
   if (lignes.length > MAX_PAR_ENVOI) return erreur(`${MAX_PAR_ENVOI} étudiants maximum par envoi.`);
 
   const resultats: Array<{ nom: string; email: string | null; whatsapp: string | null; code?: string; erreur?: string }> = [];
@@ -33,6 +37,9 @@ Deno.serve(async (req) => {
     const email = (l.email ?? "").trim() || null;
     const whatsapp = (l.whatsapp ?? "").trim() || null;
     if (!nom) { resultats.push({ nom: "(vide)", email, whatsapp, erreur: "Nom manquant" }); continue; }
+    const filiereId = Number(l.filiere_id);
+    const promotionId = promoDeFiliere.get(filiereId);
+    if (!promotionId) { resultats.push({ nom, email, whatsapp, erreur: "Filière inconnue" }); continue; }
 
     try {
       const id = crypto.randomUUID();
@@ -47,7 +54,7 @@ Deno.serve(async (req) => {
       if (errAuth || !cree.user) throw errAuth ?? new Error("Création du compte impossible");
 
       const { error: errIns } = await admin.from("etudiants").insert({
-        id, promotion_id: promotionId, nom_tel_que_fourni: nom, email, whatsapp,
+        id, promotion_id: promotionId, filiere_id: filiereId, nom_tel_que_fourni: nom, email, whatsapp,
         auth_user_id: cree.user.id, code_empreinte: empreinte,
       });
       if (errIns) {

@@ -1,56 +1,28 @@
-# Ajouter un chef de section (sans connaître son mot de passe)
+# Ajouter un chef de section (depuis l'application)
 
-Principe : l'assistant crée le compte avec un **mot de passe provisoire**.
-À sa première connexion, l'application l'**oblige** à choisir son mot de passe personnel (12 caractères minimum).
-Personne d'autre ne le connaît.
+Depuis la V1.3, tout se fait dans l'application, sans Supabase ni SQL.
 
-## 1. Créer le compte (assistant)
+## 1. L'assistant (ou un chef déjà en place)
 
-<https://supabase.com/dashboard/project/ihxfbfnqjfxkcieujnbx/auth/users>
-→ **Add user → Create new user**
-- Email : l'email du chef de section
-- Password : un mot de passe provisoire (ex. `Provisoire2026x`)
-- Cocher **Auto Confirm User** → **Create user**
+1. Ouvrir <https://kisengeh-max.github.io/isipa-eschool/#/chef/chefs>
+2. **Ajouter un chef de section** : saisir son email → **Créer le compte**.
+3. L'application affiche un **mot de passe provisoire** (une seule fois) :
+   le transmettre au chef (bouton WhatsApp ou « Copier le message »).
 
-## 2. L'enregistrer comme chef de section (assistant)
+## 2. Le chef de section, seul, sur son téléphone
 
-<https://supabase.com/dashboard/project/ihxfbfnqjfxkcieujnbx/sql/new>
-```sql
-insert into isipa.chefs (auth_user_id, doit_changer_mdp)
-select id, true from auth.users where email = 'EMAIL_DU_CHEF';
+1. Ouvrir <https://kisengeh-max.github.io/isipa-eschool/#/chef/connexion>
+2. Email + mot de passe provisoire → **Se connecter**.
+3. Choisir **son propre mot de passe** (12 caractères minimum) : écran obligatoire.
 
-select u.email, c.doit_changer_mdp
-from isipa.chefs c join auth.users u on u.id = c.auth_user_id;
-```
+Personne d'autre ne connaît ce mot de passe. Dans la page **Chefs de section**, son statut passe
+de « ⏳ Mot de passe provisoire » à « ✓ Mot de passe personnel ».
 
-## 3. Transmettre au chef de section
+## Mot de passe oublié
 
-- l'adresse : <https://kisengeh-max.github.io/isipa-eschool/#/chef/connexion>
-- son email et le mot de passe **provisoire**
+Page **Chefs de section** → **Mot de passe oublié** sur sa ligne → nouveau mot de passe provisoire à lui transmettre.
 
-## 4. Première connexion (le chef de section, seul)
+## Retirer un chef
 
-1. Email + mot de passe provisoire.
-2. Choisir son **mot de passe personnel** (écran obligatoire).
-
-Le mot de passe provisoire ne fonctionne plus ensuite.
-
-## Retirer un chef de section
-
-```sql
-delete from isipa.chefs
-where auth_user_id = (select id from auth.users where email = 'EMAIL_DU_CHEF');
-```
-Il perd immédiatement l'accès à l'espace chef de section.
-
-## Mot de passe oublié par un chef
-
-Recommencer l'étape 1 autrement : remettre un mot de passe provisoire puis réactiver le changement obligatoire :
-```sql
-update auth.users
-set encrypted_password = extensions.crypt('MOT_DE_PASSE_PROVISOIRE', extensions.gen_salt('bf')), updated_at = now()
-where email = 'EMAIL_DU_CHEF';
-
-update isipa.chefs set doit_changer_mdp = true
-where auth_user_id = (select id from auth.users where email = 'EMAIL_DU_CHEF');
-```
+Page **Chefs de section** → **Retirer**. Son compte est supprimé. On ne peut pas se retirer soi-même,
+et il reste toujours au moins un chef.
