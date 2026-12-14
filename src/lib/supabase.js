@@ -6,6 +6,7 @@ const cle = import.meta.env.VITE_SUPABASE_ANON_KEY
 export const configurationManquante = !url || !cle
 
 export const supabase = createClient(url || 'https://configuration-manquante.supabase.co', cle || 'manquante', {
+  db: { schema: 'isipa' },  // toutes les données ISIPA sont dans le schéma « isipa »
   auth: { persistSession: true, autoRefreshToken: true, storageKey: 'isipa-auth' }
 })
 

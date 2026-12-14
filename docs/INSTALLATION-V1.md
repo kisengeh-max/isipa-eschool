@@ -5,36 +5,44 @@ Durée : environ 1 heure la première fois.
 
 ---
 
-## Étape 1 — Créer le projet Supabase
+## Étape 1 — Le projet Supabase (partagé avec ORÉA orbit)
 
-1. Aller sur <https://supabase.com>, créer un compte, puis **New project**.
-2. Nom : `isipa-idiofa`. Choisir une région européenne (la plus proche de la RDC).
-3. Noter le **mot de passe de la base** dans un endroit sûr.
-4. Une fois le projet prêt, aller dans **Project Settings → API** et noter :
-   - **Project URL** (ex. `https://abcdxyz.supabase.co`) ;
-   - la clé publique **anon** (ou *publishable*) ;
-   - le **Reference ID** du projet (Project Settings → General).
+ISIPA utilise le projet existant **orea-orbit** (offre gratuite limitée à 2 projets).
+Toutes les données ISIPA sont rangées dans un espace séparé, le schéma **`isipa`** :
+les tables et réglages d'ORÉA orbit ne sont pas modifiés.
 
-## Étape 2 — Créer les tables
+**⚠ Règles pour ne pas casser ORÉA orbit :**
+- ne **pas** modifier *Authentication → URL Configuration* (Site URL, Redirect URLs) : la connexion Google / Drive d'ORÉA en dépend ;
+- ne **pas** désactiver *Allow new users to sign up* ;
+- ne **pas** toucher au fournisseur **Google** ni aux durées de session ;
+- ne rien modifier dans le schéma `public`.
+
+Noter dans **Project Settings → API** : la **Project URL** et la clé publique **anon** (ou *publishable*),
+et dans **Project Settings → General** : le **Reference ID**.
+
+Vérifier dans **Edge Functions** qu'aucune fonction ne s'appelle déjà `connexion`, `import-etudiants` ou `gerer-etudiant`.
+
+## Étape 2 — Créer les tables ISIPA
 
 1. Menu **SQL Editor → New query**.
 2. Copier tout le contenu de `supabase/migrations/20261213000000_v1_socle.sql`, coller, puis **Run**.
-3. Vérifier dans **Table Editor** : `promotions` (3 lignes), `etudiants`, `horaires`, `clics_rejoindre`, `chefs`, `tentatives`.
+3. **Project Settings → Data API → Exposed schemas** : ajouter **`isipa`** (garder `public` et les autres), puis **Save**.
+4. Vérifier dans **Table Editor**, en choisissant le schéma **isipa** en haut à gauche :
+   `promotions` (3 lignes), `etudiants`, `horaires`, `clics_rejoindre`, `chefs`, `tentatives`.
 
-## Étape 3 — Régler l'authentification
+## Étape 3 — Authentification
 
-1. **Authentication → Sign In / Providers → Email** : **désactiver « Allow new users to sign up »**.
-   (Les comptes étudiants sont créés uniquement par l'import du chef de section.)
-2. **Authentication → Multi-Factor** : vérifier que **TOTP** est activé.
-3. **Authentication → URL Configuration → Site URL** : mettre l'adresse GitHub Pages (étape 7), ex.
-   `https://VOTRE-COMPTE.github.io/isipa-idiofa/`.
+1. **Authentication → Multi-Factor** : vérifier que **TOTP** est activé (sans effet sur les utilisateurs d'ORÉA :
+   la validation en 2 étapes n'est imposée qu'au chef de section par l'application ISIPA).
+2. Rien d'autre à modifier.
 
 ## Étape 4 — Créer le compte chef de section
 
 1. **Authentication → Users → Add user → Create new user** : email + mot de passe solide, cocher *Auto confirm*.
+   Utiliser de préférence un email **différent** de celui utilisé dans ORÉA orbit.
 2. **SQL Editor**, exécuter (en remplaçant l'email) :
    ```sql
-   insert into public.chefs (auth_user_id)
+   insert into isipa.chefs (auth_user_id)
    select id from auth.users where email = 'chef@exemple.com';
    ```
 
@@ -103,5 +111,6 @@ Ensuite, **chaque modification envoyée sur `main` est publiée automatiquement*
 | Page blanche sur GitHub Pages | Le dépôt ne s'appelle pas `isipa-idiofa` → le déploiement utilise automatiquement son nom, relancer |
 | « Erreur du serveur » à l'import ou à la connexion | Fonctions non déployées, ou secret `CODE_PEPPER` absent / trop court |
 | « Ce compte n'est pas un compte chef de section » | Étape 4.2 non faite |
+| Erreur « schema must be one of… » ou « isipa not found » | Étape 2.3 non faite (schéma `isipa` non exposé) |
 | Le chef ne voit aucune donnée | Validation en 2 étapes non terminée → se reconnecter |
 | Supabase en pause | Le projet a été inactif ; le réveil quotidien (Actions) doit rester actif |

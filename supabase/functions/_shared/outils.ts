@@ -22,9 +22,12 @@ const URL_SUPABASE = Deno.env.get("SUPABASE_URL")!;
 const CLE_ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const CLE_SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-/** Client avec tous les droits (ne jamais exposer côté application) */
+/** Client avec tous les droits, sur le schéma « isipa » (ne jamais exposer côté application) */
 export function clientAdmin(): SupabaseClient {
-  return createClient(URL_SUPABASE, CLE_SERVICE, { auth: { persistSession: false, autoRefreshToken: false } });
+  return createClient(URL_SUPABASE, CLE_SERVICE, {
+    db: { schema: "isipa" },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
 }
 
 /** Client « public » utilisé pour ouvrir la session d'un étudiant */

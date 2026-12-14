@@ -312,7 +312,7 @@ isipa-idiofa/
 Guide pas à pas (sans terminal) : **[docs/INSTALLATION-V1.md](docs/INSTALLATION-V1.md)**.
 
 Résumé :
-1. Projet Supabase → exécuter la migration SQL → désactiver les inscriptions libres → créer le compte chef de section.
+1. Projet Supabase **orea-orbit** (partagé) → exécuter la migration SQL → exposer le schéma `isipa` → créer le compte chef de section.
 2. Secret `CODE_PEPPER` dans Supabase (ne jamais le changer).
 3. Dépôt GitHub public → secrets `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_PROJECT_REF`, `SUPABASE_ACCESS_TOKEN`.
 4. Pages → Source : GitHub Actions → lancer les deux déploiements.
@@ -371,3 +371,5 @@ Développement local (facultatif) : `npm install`, copier `.env.example` en `.en
 | 13/12/2026 | Accord des enseignants non requis (cours en ligne déjà organisés par l'université) |
 | 13/12/2026 | V1 codée : React + Vite, connexion par fonction serveur, codes stockés en empreinte HMAC, une session active contrôlée par la base |
 | 13/12/2026 | Fonctions Supabase déployées par GitHub Actions (aucun terminal nécessaire) |
+| 14/12/2026 | Projet Supabase **partagé avec ORÉA orbit** (limite de 2 projets gratuits) : toutes les données ISIPA dans le schéma **`isipa`** ; aucun réglage d'authentification global modifié (connexion Google/Drive d'ORÉA préservée) |
+| 14/12/2026 | V2 : le Drive ISIPA utilisera le compte Google de l'institut, séparé de la configuration Google d'ORÉA orbit |
