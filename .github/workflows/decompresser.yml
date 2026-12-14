@@ -1,4 +1,4 @@
-# Décompresse un fichier .zip déposé à la racine, puis lance le déploiement
+# Décompresse un fichier .zip déposé à la racine, puis lance les déploiements
 name: Décompresser une livraison
 
 on:
@@ -32,7 +32,9 @@ jobs:
           git add -A
           git commit -m "Livraison décompressée" || exit 0
           git push
-      - name: Lancer le déploiement
+      - name: Lancer les déploiements (site + fonctions Supabase)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run deploiement.yml --ref main || echo "Lancer le déploiement à la main"
+        run: |
+          gh workflow run deploiement.yml --ref main || echo "Lancer le déploiement du site à la main"
+          gh workflow run fonctions-supabase.yml --ref main || echo "Lancer le déploiement des fonctions à la main"
