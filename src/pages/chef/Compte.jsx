@@ -15,8 +15,8 @@ export default function Compte() {
         <p className="aide">Connecté en tant que</p>
         <p><strong>{email}</strong></p>
         <p className="aide">
-          Validation en 2 étapes active. En cas de changement de téléphone, réinstallez Google Authenticator
-          avec le même compte Google pour retrouver le code ISIPA.
+          Gardez votre mot de passe pour vous seul. Sur un appareil partagé (PC de la salle, cybercafé),
+          appuyez toujours sur « Déconnexion » en partant.
         </p>
       </div>
       <ChangerMotDePasse />

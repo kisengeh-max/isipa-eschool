@@ -32,9 +32,7 @@ Vérifier dans **Edge Functions** qu'aucune fonction ne s'appelle déjà `connex
 
 ## Étape 3 — Authentification
 
-1. **Authentication → Multi-Factor** : vérifier que **TOTP** est activé (sans effet sur les utilisateurs d'ORÉA :
-   la validation en 2 étapes n'est imposée qu'au chef de section par l'application ISIPA).
-2. Rien d'autre à modifier.
+Rien à modifier (depuis la V1.2, les chefs de section se connectent par email + mot de passe, sans validation en 2 étapes).
 
 ## Étape 4 — Créer le compte chef de section
 
@@ -84,8 +82,6 @@ Ensuite, **chaque modification envoyée sur `main` est publiée automatiquement*
 ## Étape 8 — Première utilisation (chef de section)
 
 1. Ouvrir l'application → **Espace chef de section** → email + mot de passe.
-2. Scanner le QR code avec **Google Authenticator** et saisir le code à 6 chiffres
-   (à chaque connexion suivante, seul le code à 6 chiffres sera demandé).
 3. **Promotions** : renommer les 3 promotions et coller leur lien Meet permanent.
 4. **Étudiants → Importer une liste** : choisir la promotion, le fichier Excel, vérifier les colonnes, importer.
 5. **Exporter les codes** immédiatement (ils ne sont affichés qu'une fois), puis les envoyer par **WhatsApp**.
@@ -112,5 +108,4 @@ Ensuite, **chaque modification envoyée sur `main` est publiée automatiquement*
 | « Erreur du serveur » à l'import ou à la connexion | Fonctions non déployées, ou secret `CODE_PEPPER` absent / trop court |
 | « Ce compte n'est pas un compte chef de section » | Étape 4.2 non faite |
 | Erreur « schema must be one of… » ou « isipa not found » | Étape 2.3 non faite (schéma `isipa` non exposé) |
-| Le chef ne voit aucune donnée | Validation en 2 étapes non terminée → se reconnecter |
 | Supabase en pause | Le projet a été inactif ; le réveil quotidien (Actions) doit rester actif |

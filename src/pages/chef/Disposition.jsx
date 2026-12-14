@@ -14,8 +14,8 @@ export default function DispositionChef() {
     (async () => {
       const { data } = await supabase.auth.getSession()
       if (!data.session) return navigate('/chef/connexion', { replace: true })
-      const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
-      if (aal?.currentLevel !== 'aal2') return navigate('/chef/connexion', { replace: true })
+      const { data: chef } = await supabase.rpc('suis_je_chef')
+      if (chef === false) return navigate('/chef/connexion', { replace: true })
       const { data: provisoire } = await supabase.rpc('chef_doit_changer_mdp')
       setMdpProvisoire(provisoire === true)
       setPret(true)

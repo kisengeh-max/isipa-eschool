@@ -16,7 +16,7 @@ export default function ChangerMotDePasse({ obligatoire = false, onTermine }) {
   async function enregistrer(e) {
     e.preventDefault()
     setErreur(''); setSucces('')
-    if (mdp.length < 10) return setErreur('Le mot de passe doit contenir au moins 10 caractères.')
+    if (mdp.length < 12) return setErreur('Le mot de passe doit contenir au moins 12 caractères.')
     if (!/[A-Za-z]/.test(mdp) || !/[0-9]/.test(mdp)) return setErreur('Mélangez des lettres et des chiffres.')
     if (mdp !== confirmation) return setErreur('Les deux mots de passe ne sont pas identiques.')
 
@@ -45,7 +45,7 @@ export default function ChangerMotDePasse({ obligatoire = false, onTermine }) {
       )}
       <label>Nouveau mot de passe
         <input type={voir ? 'text' : 'password'} value={mdp} onChange={(e) => setMdp(e.target.value)} autoComplete="new-password" required />
-        <span className="aide">Au moins 10 caractères, lettres et chiffres.</span>
+        <span className="aide">Au moins 12 caractères, lettres et chiffres. Une phrase facile à retenir convient (ex. Isipa2027CoursDuMatin).</span>
       </label>
       <label>Confirmer le mot de passe
         <input type={voir ? 'text' : 'password'} value={confirmation} onChange={(e) => setConfirmation(e.target.value)} autoComplete="new-password" required />

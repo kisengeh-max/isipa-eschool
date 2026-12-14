@@ -108,7 +108,7 @@ export function lireJeton(jeton: string): Record<string, unknown> {
   return JSON.parse(atob(partie + "=".repeat((4 - (partie.length % 4)) % 4)));
 }
 
-/** Vérifie que l'appel vient du chef de section (2e étape validée) */
+/** Vérifie que l'appel vient d'un chef de section */
 export async function verifierChef(req: Request): Promise<{ ok: true; admin: SupabaseClient } | { ok: false; rep: Response }> {
   const jeton = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!jeton) return { ok: false, rep: erreur("Non connecté.", 401) };
@@ -117,7 +117,6 @@ export async function verifierChef(req: Request): Promise<{ ok: true; admin: Sup
   if (error || !data.user) return { ok: false, rep: erreur("Session invalide.", 401) };
   const { data: chef } = await admin.from("chefs").select("auth_user_id").eq("auth_user_id", data.user.id).maybeSingle();
   if (!chef) return { ok: false, rep: erreur("Réservé au chef de section.", 403) };
-  if (lireJeton(jeton).aal !== "aal2") return { ok: false, rep: erreur("Validation en 2 étapes requise.", 403) };
   return { ok: true, admin };
 }
 

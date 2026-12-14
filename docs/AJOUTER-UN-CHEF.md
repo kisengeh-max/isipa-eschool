@@ -1,8 +1,8 @@
 # Ajouter un chef de section (sans connaître son mot de passe)
 
 Principe : l'assistant crée le compte avec un **mot de passe provisoire**.
-À sa première connexion, le chef de section active la validation en 2 étapes **sur son propre téléphone**,
-puis l'application l'**oblige** à choisir son mot de passe personnel. Personne d'autre ne le connaît.
+À sa première connexion, l'application l'**oblige** à choisir son mot de passe personnel (12 caractères minimum).
+Personne d'autre ne le connaît.
 
 ## 1. Créer le compte (assistant)
 
@@ -28,11 +28,10 @@ from isipa.chefs c join auth.users u on u.id = c.auth_user_id;
 - l'adresse : <https://kisengeh-max.github.io/isipa-eschool/#/chef/connexion>
 - son email et le mot de passe **provisoire**
 
-## 4. Première connexion (le chef de section, seul, sur son téléphone)
+## 4. Première connexion (le chef de section, seul)
 
 1. Email + mot de passe provisoire.
-2. Activer la validation en 2 étapes avec **Google Authenticator sur son téléphone**.
-3. Choisir son **mot de passe personnel** (écran obligatoire).
+2. Choisir son **mot de passe personnel** (écran obligatoire).
 
 Le mot de passe provisoire ne fonctionne plus ensuite.
 

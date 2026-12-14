@@ -66,7 +66,7 @@ et notée dans le [journal des décisions](#16-journal-des-décisions).
 
 ### V1 — Socle *(design simple et neutre)* — ✅ codée le 13/12/2026, à tester (voir `docs/INSTALLATION-V1.md`)
 - [x] Application installable (PWA) : Android, Windows, iPhone via Safari
-- [x] Connexion chef de section (email + mot de passe + validation en 2 étapes)
+- [x] Connexion chef de section (email + mot de passe ; validation en 2 étapes retirée en V1.2)
 - [x] Import de la liste des étudiants (Excel / CSV) par promotion
 - [x] Génération des codes d'accès + export de la liste + envoi par lien WhatsApp prérempli
 - [x] Connexion étudiant : nom + code, tout appareil, une seule session active
@@ -138,7 +138,7 @@ et notée dans le [journal des décisions](#16-journal-des-décisions).
 - `.gitignore` contient : `.env`, `*.xlsx`, `*.csv`, `donnees/`.
 - **Row Level Security (RLS) activée sur toutes les tables.** Un étudiant ne lit que sa promotion ;
   emails et téléphones visibles uniquement par le chef de section.
-- Compte chef de section protégé par validation en 2 étapes (TOTP).
+- Comptes chefs de section : mot de passe personnel de 12 caractères minimum, provisoire à la création (V1.2 : sans validation en 2 étapes, choix du 14/12/2026 pour les connexions lentes).
 
 ---
 
@@ -375,3 +375,4 @@ Développement local (facultatif) : `npm install`, copier `.env.example` en `.en
 | 14/12/2026 | Projet Supabase **partagé avec ORÉA orbit** (limite de 2 projets gratuits) : toutes les données ISIPA dans le schéma **`isipa`** ; aucun réglage d'authentification global modifié (connexion Google/Drive d'ORÉA préservée) |
 | 14/12/2026 | V2 : le Drive ISIPA utilisera le compte Google de l'institut, séparé de la configuration Google d'ORÉA orbit |
 | 14/12/2026 | V1.1 : **plusieurs chefs de section** possibles, mêmes droits ; création avec mot de passe **provisoire** remplacé obligatoirement à la 1re connexion (l'assistant ne connaît jamais le mot de passe du chef) |
+| 14/12/2026 | V1.2 : **validation en 2 étapes supprimée** (connexions lentes, codes de 30 s) ; chefs de section par email + mot de passe de 12 caractères minimum ; comptes existants conservés |
