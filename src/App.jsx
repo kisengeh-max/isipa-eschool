@@ -10,6 +10,7 @@ import TableauDeBord from './pages/chef/TableauDeBord'
 import Etudiants from './pages/chef/Etudiants'
 import Horaires from './pages/chef/Horaires'
 import Promotions from './pages/chef/Promotions'
+import Compte from './pages/chef/Compte'
 
 function Accueil() {
   const role = lireRole()
@@ -44,6 +45,7 @@ export default function App() {
           <Route path="etudiants" element={<Etudiants />} />
           <Route path="horaires" element={<Horaires />} />
           <Route path="promotions" element={<Promotions />} />
+          <Route path="compte" element={<Compte />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

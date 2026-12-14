@@ -74,6 +74,7 @@ et notée dans le [journal des décisions](#16-journal-des-décisions).
 - [x] Horaires par promotion (saisie chef de section, consultation étudiant, visibles hors ligne)
 - [x] Bouton « Rejoindre le cours » vers Meet + journal des clics (base des présences)
 - [x] Copie des horaires d'une semaine vers la suivante
+- [x] V1.1 : plusieurs chefs de section, mot de passe provisoire à remplacer à la 1re connexion, page « Mon compte » (voir `docs/AJOUTER-UN-CHEF.md`)
 - [x] Nouveau code, déconnexion forcée, suppression d'un étudiant
 - [x] Désactivation / réactivation d'un étudiant
 - [x] Déploiement automatique sur GitHub Pages
@@ -373,3 +374,4 @@ Développement local (facultatif) : `npm install`, copier `.env.example` en `.en
 | 13/12/2026 | Fonctions Supabase déployées par GitHub Actions (aucun terminal nécessaire) |
 | 14/12/2026 | Projet Supabase **partagé avec ORÉA orbit** (limite de 2 projets gratuits) : toutes les données ISIPA dans le schéma **`isipa`** ; aucun réglage d'authentification global modifié (connexion Google/Drive d'ORÉA préservée) |
 | 14/12/2026 | V2 : le Drive ISIPA utilisera le compte Google de l'institut, séparé de la configuration Google d'ORÉA orbit |
+| 14/12/2026 | V1.1 : **plusieurs chefs de section** possibles, mêmes droits ; création avec mot de passe **provisoire** remplacé obligatoirement à la 1re connexion (l'assistant ne connaît jamais le mot de passe du chef) |
