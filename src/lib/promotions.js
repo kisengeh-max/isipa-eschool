@@ -1,5 +1,6 @@
 // Promotions : chiffres romains et couleurs propres (dans la palette de l'application)
-export const PALETTE = ['#0047d8', '#d99a00', '#16a064', '#7a3fd1', '#d9480f', '#0b8a9b', '#c2255c']
+// Couleurs FIXES (non modifiables) : I bleu, II doré, III orange, puis les suivantes pour d'éventuelles nouvelles promotions
+export const PALETTE = ['#0047d8', '#d99a00', '#e8590c', '#7a3fd1', '#16a064', '#0b8a9b', '#c2255c']
 
 export function romain(n) {
   const t = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]
@@ -8,11 +9,10 @@ export function romain(n) {
   return r
 }
 
-/** Couleur d'une promotion (choisie par le chef, sinon selon son rang) */
-export function couleurPromo(promo, promos = []) {
-  if (promo?.couleur) return promo.couleur
-  const rang = Math.max(0, promos.findIndex((p) => p.id === promo?.id))
-  return PALETTE[rang % PALETTE.length]
+/** Couleur définitive d'une promotion, selon son numéro (I bleu, II doré, III orange…) */
+export function couleurPromo(promo) {
+  const n = Math.max(1, Number(promo?.id) || 1)
+  return PALETTE[(n - 1) % PALETTE.length]
 }
 
 /** Variables CSS d'une promotion, à poser dans style={…} */

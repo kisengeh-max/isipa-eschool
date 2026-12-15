@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase, appelerFonction } from '../../lib/supabase'
 import { chargerPromotions, chargerFilieres, chargerEtudiants } from './donnees'
-import { PALETTE, romain, couleurPromo, stylePromo } from '../../lib/promotions'
+import { PALETTE, romain, stylePromo } from '../../lib/promotions'
 import Icone from '../../composants/Icone'
 import { confirmer, notifier } from '../../composants/Dialogues'
 
@@ -40,12 +40,6 @@ export default function Promotions() {
     charger()
   }
 
-  async function changerCouleur(p, couleur) {
-    const { error } = await supabase.from('promotions').update({ couleur }).eq('id', p.id)
-    if (error) return notifier('Changement impossible : ' + error.message, 'erreur')
-    setPromos((ps) => ps.map((x) => (x.id === p.id ? { ...x, couleur } : x)))
-  }
-
   async function supprimerPromo(p) {
     const n = etudiants.filter((e) => e.promotion_id === p.id).length
     const fils = filieres.filter((f) => f.promotion_id === p.id).length
@@ -65,7 +59,7 @@ export default function Promotions() {
     const ordre = Math.max(0, ...promos.map((p) => p.ordre)) + 1
     const nom = `Promotion ${romain(id)}`
     if (!await confirmer({ titre: 'Ajouter une promotion ?', message: `La « ${nom} » sera créée, sans filière ni lien Meet.`, bouton: 'Ajouter' })) return
-    const { error } = await supabase.from('promotions').insert({ id, nom, ordre, couleur: PALETTE[(ordre - 1) % PALETTE.length] })
+    const { error } = await supabase.from('promotions').insert({ id, nom, ordre, couleur: PALETTE[(id - 1) % PALETTE.length] })
     if (error) return notifier('Ajout impossible : ' + error.message, 'erreur')
     notifier(`${nom} ajoutée.`)
     charger()
@@ -86,7 +80,7 @@ export default function Promotions() {
   return (
     <>
       <div className="titre-vue">
-        <div><h1>Promotions</h1><p className="sous">Lien Meet, couleur et filières de chaque promotion</p></div>
+        <div><h1>Promotions</h1><p className="sous">Lien Meet et filières de chaque promotion</p></div>
       </div>
       {erreur && <p className="erreur marge">{erreur}</p>}
 
@@ -109,12 +103,6 @@ export default function Promotions() {
                   {p.lien_meet
                     ? <a href={p.lien_meet} target="_blank" rel="noreferrer" className="bouton petit"><Icone nom="externe" taille={16} />Tester le lien</a>
                     : <span className="pastille rouge"><Icone nom="lien" />Lien manquant</span>}
-                </div>
-
-                <div className="pastilles-couleur" aria-label="Couleur de la promotion">
-                  {PALETTE.map((c) => (
-                    <button key={c} style={{ background: c }} className={couleurPromo(p, promos) === c ? 'choisie' : ''} onClick={() => changerCouleur(p, c)} aria-label={`Couleur ${c}`} />
-                  ))}
                 </div>
 
                 <h3 style={{ marginTop: 6 }}>Filières</h3>
