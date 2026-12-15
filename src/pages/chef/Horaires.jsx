@@ -3,9 +3,13 @@ import { supabase } from '../../lib/supabase'
 import { chargerPromotions, chargerEtudiants } from './donnees'
 import { dateISO, lundiDe, ajouterJours, dateLongue, heureCourte, dateHeure } from '../../lib/dates'
 import Modale from '../../composants/Modale'
+import { couleurPromo } from '../../lib/promotions'
 import Icone from '../../composants/Icone'
+import { confirmer, notifier } from '../../composants/Dialogues'
+import { chargerFeries, ferieDuJour, estDimanche } from '../../lib/feries'
+import Calendrier from './Calendrier'
 
-const VIDE = { promotion_id: 1, date: dateISO(), heure_debut: '08:00', heure_fin: '12:00', intitule_cours: '', enseignant: '' }
+const VIDE = { promotion_id: 1, date: dateISO(), heure_debut: '08:00', heure_fin: '12:00', intitule_cours: '', enseignant: '', repeter: 1 }
 
 export default function Horaires() {
   const [promos, setPromos] = useState([])
@@ -18,6 +22,8 @@ export default function Horaires() {
   const [detail, setDetail] = useState(null)
   const [erreur, setErreur] = useState('')
   const [message, setMessage] = useState('')
+  const [calendrier, setCalendrier] = useState(false)
+  const [feries, setFeries] = useState([])
 
   const dimanche = ajouterJours(lundi, 6)
 
@@ -37,6 +43,7 @@ export default function Horaires() {
   }, [lundi, dimanche, filtre])
 
   useEffect(() => {
+    chargerFeries().then(setFeries).catch(() => {})
     Promise.all([chargerPromotions(), chargerEtudiants()])
       .then(([p, e]) => { setPromos(p); setEtudiants(e) })
       .catch(() => setErreur('Chargement impossible. Vérifiez la connexion.'))
@@ -69,17 +76,21 @@ export default function Horaires() {
       promotion_id: Number(f.promotion_id), date: f.date, heure_debut: f.heure_debut, heure_fin: f.heure_fin,
       intitule_cours: f.intitule_cours.trim(), enseignant: f.enseignant?.trim() || null,
     }
+    // Répéter chaque semaine (à la création uniquement)
+    const fois = f.id ? 1 : Math.min(30, Math.max(1, Number(f.repeter) || 1))
+    const lignes = Array.from({ length: fois }, (_, k) => ({ ...ligne, date: ajouterJours(f.date, 7 * k) }))
     const { error } = f.id
       ? await supabase.from('horaires').update(ligne).eq('id', f.id)
-      : await supabase.from('horaires').insert(ligne)
+      : await supabase.from('horaires').insert(lignes)
     if (error) return setErreur('Enregistrement impossible : ' + error.message)
     setFormulaire(null)
-    setMessage('Horaire enregistré.')
+    setMessage('')
+    notifier(fois > 1 ? `${fois} cours programmés (chaque semaine).` : 'Horaire enregistré.')
     charger()
   }
 
   async function supprimer(h) {
-    if (!window.confirm(`Supprimer le cours « ${h.intitule_cours} » du ${dateLongue(h.date)} ?`)) return
+    if (!await confirmer({ titre: 'Supprimer ce cours ?', message: `« ${h.intitule_cours} » du ${dateLongue(h.date)}`, bouton: 'Supprimer', danger: true })) return
     const { error } = await supabase.from('horaires').delete().eq('id', h.id)
     if (error) return setErreur('Suppression impossible : ' + error.message)
     charger()
@@ -88,7 +99,7 @@ export default function Horaires() {
   async function copierSemaine() {
     if (horaires.length === 0) return setErreur('Aucun horaire à copier cette semaine.')
     const cible = filtre ? nomPromo(filtre) : 'toutes les promotions'
-    if (!window.confirm(`Copier les ${horaires.length} cours de cette semaine (${cible}) vers la semaine suivante ?`)) return
+    if (!await confirmer({ titre: 'Copier la semaine ?', message: `Copier les ${horaires.length} cours de cette semaine (${cible}) vers la semaine suivante ?`, bouton: 'Copier' })) return
     const copies = horaires.map(({ promotion_id, date, heure_debut, heure_fin, intitule_cours, enseignant }) =>
       ({ promotion_id, date: ajouterJours(date, 7), heure_debut, heure_fin, intitule_cours, enseignant }))
     const { error } = await supabase.from('horaires').insert(copies)
@@ -98,7 +109,6 @@ export default function Horaires() {
   }
 
   const aujourdhui = dateISO()
-  const ordrePromo = (id) => Math.max(1, promos.findIndex((p) => p.id === id) + 1)
 
   return (
     <>
@@ -108,6 +118,7 @@ export default function Horaires() {
           <button className="bouton jaune" onClick={() => setFormulaire({ ...VIDE, promotion_id: filtre || 1, date: lundi <= aujourdhui && dimanche >= aujourdhui ? aujourdhui : lundi })}>
             <Icone nom="plus" epais={2.4} />Ajouter un cours
           </button>
+          <button className="bouton bleu" onClick={() => setCalendrier(true)}><Icone nom="calendrier" />Calendrier</button>
           <button className="bouton" onClick={copierSemaine}><Icone nom="copier" />Copier vers la semaine suivante</button>
         </div>
       </div>
@@ -131,10 +142,11 @@ export default function Horaires() {
       <div className="jours cascade" key={lundi + filtre}>
         {jours.map(([date, cours]) => (
           <div key={date} className={`carte jour-col ${date === aujourdhui ? 'aujourdhui' : ''}`}>
-            <h4>{date === aujourdhui ? "Aujourd'hui · " : ''}{dateLongue(date)}</h4>
+            <h4 style={ferieDuJour(date, feries) || estDimanche(date) ? { color: 'var(--rouge)' } : undefined}>{date === aujourdhui ? "Aujourd'hui · " : ''}{dateLongue(date)}</h4>
+            {ferieDuJour(date, feries) && <p className="pastille rouge" style={{ marginBottom: 8, whiteSpace: 'normal' }}>{ferieDuJour(date, feries).nom}</p>}
             {cours.length === 0 && <p className="aide">Pas de cours</p>}
             {cours.map((h) => (
-              <div key={h.id} className={`creneau p${ordrePromo(h.promotion_id)}`}>
+              <div key={h.id} className="creneau" style={{ borderLeftColor: couleurPromo(promos.find((p) => p.id === h.promotion_id), promos), background: couleurPromo(promos.find((p) => p.id === h.promotion_id), promos) + '14' }}>
                 <strong>{h.intitule_cours}</strong>
                 <small>{heureCourte(h.heure_debut)} – {heureCourte(h.heure_fin)} · {nomPromo(h.promotion_id)}{h.enseignant ? ` · ${h.enseignant}` : ''}</small>
                 <div className="actions">
@@ -150,6 +162,10 @@ export default function Horaires() {
         ))}
       </div>
 
+      {calendrier && (
+        <Calendrier promos={promos} onFermer={() => { setCalendrier(false); chargerFeries().then(setFeries).catch(() => {}) }}
+          onProgrammer={(date) => { setCalendrier(false); setFormulaire({ ...VIDE, promotion_id: filtre || promos[0]?.id || 1, date }) }} />
+      )}
       {formulaire && (
         <Modale titre={formulaire.id ? 'Modifier le cours' : 'Ajouter un cours'} onFermer={() => setFormulaire(null)}>
           <form onSubmit={enregistrer}>
@@ -161,6 +177,12 @@ export default function Horaires() {
             <label>Date
               <input type="date" value={formulaire.date} onChange={(e) => setFormulaire({ ...formulaire, date: e.target.value })} required />
             </label>
+            {formulaire.date && (ferieDuJour(formulaire.date, feries) || estDimanche(formulaire.date)) && (
+              <div className="jour-ferie-info" style={{ marginTop: -6 }}>
+                <Icone nom="calendrier" />
+                <span>{ferieDuJour(formulaire.date, feries)?.nom || 'Dimanche'} : vous pouvez quand même programmer un cours.</span>
+              </div>
+            )}
             <div className="deux-colonnes">
               <label>Début
                 <input type="time" value={formulaire.heure_debut} onChange={(e) => setFormulaire({ ...formulaire, heure_debut: e.target.value })} required />
@@ -175,6 +197,14 @@ export default function Horaires() {
             <label>Enseignant (facultatif)
               <input value={formulaire.enseignant} onChange={(e) => setFormulaire({ ...formulaire, enseignant: e.target.value })} />
             </label>
+            {!formulaire.id && (
+              <label>Répéter chaque semaine
+                <select value={formulaire.repeter ?? 1} onChange={(e) => setFormulaire({ ...formulaire, repeter: Number(e.target.value) })}>
+                  <option value={1}>Non, une seule fois</option>
+                  {[2, 3, 4, 6, 8, 10, 12, 15].map((n) => <option key={n} value={n}>Pendant {n} semaines</option>)}
+                </select>
+              </label>
+            )}
             {erreur && <p className="erreur marge">{erreur}</p>}
             <button className="bouton jaune plein">Enregistrer</button>
           </form>

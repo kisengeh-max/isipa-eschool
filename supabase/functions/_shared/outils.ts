@@ -138,3 +138,39 @@ export function motDePasseProvisoire(): string {
   for (let i = 0; i < 8; i++) s += car[entierAleatoire(car.length)];
   return `Provi-${s}`;
 }
+
+// ---------------------------------------------------------------- Codes « en attente d'envoi » (V1.6)
+// Le code est chiffré (AES-GCM) avec une clé dérivée de CODE_PEPPER, puis effacé à la 1re connexion.
+async function cleChiffrement(): Promise<CryptoKey> {
+  if (POIVRE.length < 32) throw new Error("Secret CODE_PEPPER absent ou trop court (32 caractères minimum).");
+  const brut = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`chiffrement:${POIVRE}`));
+  return crypto.subtle.importKey("raw", brut, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+}
+
+export async function chiffrerCode(code: string): Promise<string> {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const chiffre = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await cleChiffrement(), new TextEncoder().encode(code)));
+  const tout = new Uint8Array(iv.length + chiffre.length);
+  tout.set(iv); tout.set(chiffre, iv.length);
+  return btoa(String.fromCharCode(...tout));
+}
+
+export async function dechiffrerCode(texte: string): Promise<string | null> {
+  try {
+    const tout = Uint8Array.from(atob(texte), (c) => c.charCodeAt(0));
+    const clair = await crypto.subtle.decrypt({ name: "AES-GCM", iv: tout.slice(0, 12) }, await cleChiffrement(), tout.slice(12));
+    return new TextDecoder().decode(clair);
+  } catch {
+    return null;
+  }
+}
+
+/** Supprime les comptes (et donc les fiches, par cascade) d'une liste d'étudiants */
+export async function supprimerComptes(admin: SupabaseClient, authIds: string[]): Promise<number> {
+  let n = 0;
+  for (const id of authIds) {
+    const { error } = await admin.auth.admin.deleteUser(id);
+    if (!error) n++;
+  }
+  return n;
+}

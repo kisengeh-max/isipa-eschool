@@ -218,7 +218,7 @@ label.case input{width:18px;height:18px;flex-shrink:0}
 .hero{padding:18px;margin-bottom:22px;position:relative;overflow:hidden;color:#fff;border-radius:var(--rayon);
   background:linear-gradient(140deg,#0047d8 0%,#0a3bc0 45%,#021f9e 75%,#3a3a7a 92%,#b89a00 120%);
   border:1px solid rgba(255,214,0,.7);box-shadow:0 18px 40px rgba(0,71,216,.35)}
-.hero::after{content:"";position:absolute;right:-50px;top:-50px;width:180px;height:180px;border-radius:50%;
+.hero::after{content:"";pointer-events:none;position:absolute;right:-50px;top:-50px;width:180px;height:180px;border-radius:50%;
   background:radial-gradient(circle,rgba(255,230,60,.7),rgba(255,190,0,.2) 40%,transparent 70%);animation:respire 6s ease-in-out infinite alternate}
 .hero > *{position:relative;z-index:1}
 .hero h2{font-size:1.38rem;font-weight:800;margin:8px 0 4px;color:#fff;line-height:1.25}
@@ -372,3 +372,85 @@ details{background:var(--carte);border:1px solid var(--bord);border-radius:14px;
 details summary{cursor:pointer;font-weight:800}
 .liste-simple{padding-left:1.1rem;margin:8px 0 0;max-height:45vh;overflow:auto}
 .liste-simple li{margin-bottom:4px}
+
+/* =====================================================================
+   V1.6 — confirmations, notifications, couleurs des promotions
+   ===================================================================== */
+.bouton.rouge-plein{border:0;color:#fff;background:linear-gradient(135deg,#ef4c61,var(--rouge));box-shadow:0 8px 20px rgba(217,45,67,.3)}
+.bouton.rouge-plein:disabled{background:rgba(217,45,67,.25);box-shadow:none}
+.notifications{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:120;display:flex;flex-direction:column;gap:8px;width:min(420px,92vw);pointer-events:none}
+@media (min-width:861px){.notifications{bottom:24px}}
+.notification{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:14px;font-weight:700;font-size:.92rem;color:#fff;
+  background:#0a1550;box-shadow:0 12px 30px rgba(0,0,0,.25);animation:surgit .35s cubic-bezier(.22,.8,.25,1) both}
+.notification.succes .ico{color:#2ee59d}
+.notification.erreur{background:#7a1020}
+[data-theme="sombre"] .notification{background:#1a2766;border:1px solid rgba(255,255,255,.12)}
+
+/* Promotion : tuile colorée */
+.tuile-promo{overflow:hidden;display:flex;flex-direction:column}
+.tuile-promo .entete-promo{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px;color:#fff;
+  background:var(--promo);background:linear-gradient(135deg,var(--promo),color-mix(in srgb,var(--promo) 70%,#000));position:relative;overflow:hidden}
+.tuile-promo .entete-promo::after{content:"";pointer-events:none;position:absolute;right:-40px;top:-60px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.28),transparent 70%)}
+.tuile-promo .entete-promo h3{font-size:1.45rem;font-weight:900;letter-spacing:.04em;position:relative}
+.tuile-promo .entete-promo .icone-bouton{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.35);color:#fff;position:relative;z-index:1}
+.tuile-promo .corps{padding:18px;display:flex;flex-direction:column;gap:12px}
+.pastilles-couleur{display:flex;gap:8px;flex-wrap:wrap}
+.pastilles-couleur button{width:26px;height:26px;border-radius:50%;border:3px solid transparent;cursor:pointer;box-shadow:0 0 0 1px var(--bord)}
+.pastilles-couleur button.choisie{border-color:var(--carte-pleine);box-shadow:0 0 0 2px var(--texte)}
+.grille-filieres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media (max-width:380px){.grille-filieres{grid-template-columns:repeat(2,1fr)}}
+.bouton-filiere{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:14px;cursor:pointer;text-align:left;min-height:62px;
+  border:1px solid var(--promo-moyen);background:var(--promo-leger);transition:transform .2s,box-shadow .2s}
+.bouton-filiere:hover{transform:translateY(-2px);box-shadow:0 8px 18px var(--promo-moyen)}
+.bouton-filiere strong{font-size:.92rem;font-weight:900;color:var(--promo);word-break:break-word}
+[data-theme="sombre"] .bouton-filiere strong{color:var(--texte)}
+.bouton-filiere small{font-size:.74rem;font-weight:700;color:var(--texte-3)}
+.ajout-promo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:200px;border:2px dashed var(--champ-bord);
+  border-radius:var(--rayon);background:transparent;cursor:pointer;color:var(--texte-3);font-weight:800;transition:.3s}
+.ajout-promo:hover{border-color:var(--bleu);color:var(--bleu)}
+.ajout-promo .ico{width:34px;height:34px}
+.pastille.promo{background:var(--promo-leger);color:var(--promo);border:1px solid var(--promo-moyen)}
+[data-theme="sombre"] .pastille.promo{color:var(--texte)}
+
+/* Page d'une filière */
+.entete-filiere{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:18px 20px;border-radius:var(--rayon);color:#fff;margin-bottom:18px;
+  background:var(--promo);background:linear-gradient(135deg,var(--promo),color-mix(in srgb,var(--promo) 65%,#000));box-shadow:0 14px 30px var(--promo-moyen)}
+.entete-filiere h1{color:#fff;font-size:1.6rem}
+.entete-filiere .sous{color:rgba(255,255,255,.85)}
+.entete-filiere .icone-bouton,.entete-filiere .bouton{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.35);color:#fff}
+.entete-filiere .droite{margin-left:auto;display:flex;gap:8px}
+.statut-code{display:inline-flex;align-items:center;gap:5px}
+
+/* Durées de blocage */
+.choix{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.choix button{border:1px solid var(--champ-bord);background:var(--champ);padding:8px 12px;border-radius:999px;font-weight:700;font-size:.85rem;cursor:pointer}
+.choix button.actif{background:var(--degrade-jaune);color:#0a1550;border-color:transparent}
+
+/* Calendrier */
+.calendrier{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.calendrier .tete-jour{text-align:center;font-size:.72rem;font-weight:900;color:var(--texte-3);padding:4px 0;text-transform:uppercase}
+.calendrier .tete-jour.dim{color:var(--rouge)}
+.case-jour{aspect-ratio:1/1;min-height:40px;border-radius:12px;border:1px solid var(--bord);background:var(--champ);cursor:pointer;position:relative;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:.95rem;transition:.2s}
+.case-jour:hover{border-color:var(--bleu)}
+.case-jour.hors{opacity:.35}
+.case-jour.rouge{color:var(--rouge)}
+.case-jour.ferie{background:rgba(217,45,67,.08);border-color:rgba(217,45,67,.35)}
+.case-jour.aujourdhui{box-shadow:0 0 0 2px var(--or)}
+.case-jour.choisi{background:var(--degrade-jaune);color:#0a1550;border-color:transparent}
+.case-jour .points{display:flex;gap:2px;position:absolute;bottom:5px}
+.case-jour .points i{width:5px;height:5px;border-radius:50%;background:var(--bleu-vif)}
+.legende{display:flex;gap:14px;flex-wrap:wrap;font-size:.8rem;font-weight:700;color:var(--texte-3);margin-top:10px}
+.legende span{display:inline-flex;align-items:center;gap:6px}
+.legende i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.jour-ferie-info{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:rgba(217,45,67,.08);color:var(--rouge);font-weight:800;margin:10px 0}
+
+/* File d'envoi des codes */
+.file-envoi{max-height:46vh;overflow:auto;border:1px solid var(--bord);border-radius:14px}
+.file-envoi .ligne-envoi{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--bord)}
+.file-envoi .ligne-envoi:last-child{border-bottom:0}
+.file-envoi .ligne-envoi.courant{background:var(--promo-leger,rgba(0,71,216,.08));box-shadow:inset 4px 0 0 var(--or)}
+.file-envoi .ligne-envoi .qui{flex:1;min-width:0}
+.file-envoi .ligne-envoi strong{display:block;font-size:.92rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.progression-envoi{height:8px;border-radius:99px;background:rgba(10,21,80,.08);overflow:hidden;margin:10px 0}
+.progression-envoi div{height:100%;background:var(--degrade-jaune);transition:width .4s}

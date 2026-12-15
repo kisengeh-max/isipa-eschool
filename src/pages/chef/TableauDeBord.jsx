@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase'
 import { chargerPromotions, chargerEtudiants, chargerFilieres } from './donnees'
 import { dateISO, dateLongue, heureCourte, moment } from '../../lib/dates'
 import Icone from '../../composants/Icone'
+import { couleurPromo } from '../../lib/promotions'
 
 export default function TableauDeBord() {
   const navigate = useNavigate()
@@ -63,7 +64,7 @@ export default function TableauDeBord() {
           const effectifs = fils.map((f) => etudiants.filter((e) => e.filiere_id === f.id && e.actif).length)
           const max = Math.max(1, ...effectifs)
           return (
-            <div key={p.id} className="carte stat-promo">
+            <div key={p.id} className="carte stat-promo" style={{ borderTop: `5px solid ${couleurPromo(p, promos)}` }}>
               <div className="tete">
                 <h3>{p.nom}</h3>
                 <span className={`pastille ${fils.length ? 'verte' : 'grise'}`}>{fils.length} filière{fils.length > 1 ? 's' : ''}</span>

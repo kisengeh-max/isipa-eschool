@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import Modale from '../../composants/Modale'
+import { confirmer } from '../../composants/Dialogues'
 import { supabase, appelerFonction } from '../../lib/supabase'
 import { cleNom, nettoyerNom } from '../../lib/noms'
 import { indexer, trouverEtudiant, trouverFiliere } from '../../lib/rapprochement'
@@ -45,6 +46,28 @@ export default function ImportEtudiants({ filieres, promos, existants, onFermer,
     setErreur('')
     const fichier = e.target.files?.[0]
     if (!fichier) return
+    // ---- PDF (V1.6) : noms, emails et numéros reconnus automatiquement
+    if (/\.pdf$/i.test(fichier.name) || fichier.type === 'application/pdf') {
+      try {
+        setErreur('Lecture du PDF…')
+        const module = await import('pdfjs-dist')
+        const pdfjs = module.getDocument ? module : module.default
+        const { default: travailleur } = await import('pdfjs-dist/build/pdf.worker.min.js?url')
+        pdfjs.GlobalWorkerOptions.workerSrc = travailleur
+        const { lirePdf } = await import('../../lib/pdfListe')
+        const feuille = await lirePdf(new Uint8Array(await fichier.arrayBuffer()), filieres, pdfjs, fichier.name)
+        setErreur('')
+        if (feuille.lignes.length < 2) return setErreur("Aucun étudiant reconnu dans ce PDF.")
+        setFeuilles([feuille])
+        setInclure({ 0: true })
+        setFiliereFeuille({ 0: '' })
+        setAvecTitres(true)
+        setRoles(['nom', 'email', 'whatsapp'])
+      } catch (err) {
+        setErreur(err?.message?.includes('PDF') ? err.message : 'PDF illisible. Essayez le fichier Excel d\'origine.')
+      }
+      return
+    }
     try {
       const XLSX = await import('xlsx')
       const classeur = XLSX.read(await fichier.arrayBuffer(), { type: 'array' })
@@ -156,7 +179,7 @@ export default function ImportEtudiants({ filieres, promos, existants, onFermer,
     setErreur('')
     const total = aMettreAJour.length + analyse.nouveaux.length
     if (total === 0) return setErreur('Rien à importer ni à compléter.')
-    if (!window.confirm(`${analyse.nouveaux.length} nouvel(s) étudiant(s) à créer et ${aMettreAJour.length} à compléter. Continuer ?`)) return
+    if (!await confirmer({ titre: 'Valider l\'import ?', message: `${analyse.nouveaux.length} nouvel(s) étudiant(s) à créer et ${aMettreAJour.length} à compléter.`, bouton: 'Valider' })) return
 
     // 1. Compléter les étudiants existants
     let majOk = 0
@@ -198,9 +221,12 @@ export default function ImportEtudiants({ filieres, promos, existants, onFermer,
 
   return (
     <Modale titre="Importer ou compléter une liste" onFermer={progression ? null : onFermer} large>
-      <label>Fichier Excel ou CSV
-        <input type="file" accept=".xlsx,.xls,.csv,.ods" onChange={lireFichier} />
+      <label>Fichier Excel, CSV ou PDF
+        <input type="file" accept=".xlsx,.xls,.csv,.ods,.pdf,application/pdf" onChange={lireFichier} />
       </label>
+      <p className="aide marge">
+        PDF : seulement un PDF créé par ordinateur (pas une photo ou un scan). Les filières sont reconnues d'après les titres de la liste (« L1 IG »…).
+      </p>
       <p className="aide">
         Noms seuls, emails seuls, numéros WhatsApp seuls ou tout à la fois : les étudiants déjà enregistrés
         sont reconnus par leur nom et <strong>complétés</strong>, sans doublon. Les noms ne sont jamais modifiés.

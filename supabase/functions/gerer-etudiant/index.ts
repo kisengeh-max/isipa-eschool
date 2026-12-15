@@ -1,10 +1,11 @@
 // Actions sensibles réservées aux chefs de section :
 //  - étudiants : nouveau code, déconnexion, suppression
 //  - chefs de section (V1.3) : lister, ajouter, nouveau mot de passe provisoire, retirer
+//  - V1.6 : lire les codes en attente d'envoi, supprimer une promotion ou une filière (avec les comptes)
 // (les actions « chef_* » sont regroupées ici pour ne pas modifier le fichier de déploiement)
 import {
   CORS, reponse, erreur, verifierChef, nouveauCodeUnique, motDePasseInterne, afficherCode,
-  motDePasseProvisoire,
+  motDePasseProvisoire, chiffrerCode, dechiffrerCode, supprimerComptes,
 } from "../_shared/outils.ts";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 
@@ -95,6 +96,41 @@ Deno.serve(async (req) => {
 
   if ((corps.action ?? "").startsWith("chef_")) return actionsChefs(admin, chef.userId, corps);
 
+  // ---- V1.6 : codes en attente d'envoi (pour l'envoi WhatsApp / SMS / fiches)
+  if (corps.action === "codes_lire") {
+    const ids = Array.isArray((corps as Record<string, unknown>).etudiant_ids) ? (corps as Record<string, unknown>).etudiant_ids as string[] : [];
+    if (ids.length === 0 || ids.length > 1000) return erreur("Liste d'étudiants invalide.");
+    const { data, error } = await admin.from("etudiants").select("id, code_en_attente").in("id", ids);
+    if (error) return erreur("Lecture impossible.", 500);
+    const codes: Record<string, string> = {};
+    for (const e of data ?? []) {
+      if (e.code_en_attente) {
+        const c = await dechiffrerCode(e.code_en_attente);
+        if (c) codes[e.id] = c;
+      }
+    }
+    return reponse({ codes });
+  }
+
+  // ---- V1.6 : suppression d'une promotion ou d'une filière, avec les comptes de ses étudiants
+  if (corps.action === "promotion_supprimer" || corps.action === "filiere_supprimer") {
+    const parPromo = corps.action === "promotion_supprimer";
+    const id = Number(parPromo ? corps.promotion_id : corps.filiere_id);
+    if (!id) return erreur("Identifiant invalide.");
+    const { data: etus } = await admin.from("etudiants").select("auth_user_id").eq(parPromo ? "promotion_id" : "filiere_id", id);
+    const supprimes = await supprimerComptes(admin, (etus ?? []).map((e) => e.auth_user_id).filter(Boolean));
+    if (parPromo) {
+      await admin.from("horaires").delete().eq("promotion_id", id);
+      await admin.from("filieres").delete().eq("promotion_id", id);
+      const { error } = await admin.from("promotions").delete().eq("id", id);
+      if (error) return erreur("Suppression de la promotion impossible : " + error.message, 500);
+    } else {
+      const { error } = await admin.from("filieres").delete().eq("id", id);
+      if (error) return erreur("Suppression de la filière impossible : " + error.message, 500);
+    }
+    return reponse({ ok: true, etudiants_supprimes: supprimes });
+  }
+
   const { data: etu } = await admin.from("etudiants")
     .select("id, auth_user_id, nom_tel_que_fourni, whatsapp")
     .eq("id", corps.etudiant_id ?? "").maybeSingle();
@@ -108,7 +144,8 @@ Deno.serve(async (req) => {
     });
     if (errAuth) return erreur("Échec de la mise à jour du compte.", 500);
     const { error } = await admin.from("etudiants")
-      .update({ code_empreinte: empreinte, session_active: null }).eq("id", etu.id);
+      .update({ code_empreinte: empreinte, session_active: null, code_en_attente: await chiffrerCode(afficherCode(code)),
+        code_envoye_le: null, code_envoye_par: null }).eq("id", etu.id);
     if (error) return erreur("Échec de l'enregistrement du code.", 500);
     return reponse({ nom: etu.nom_tel_que_fourni, whatsapp: etu.whatsapp, code: afficherCode(code) });
   }

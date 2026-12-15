@@ -34,7 +34,9 @@ export default defineConfig(({ mode }) => {
           skipWaiting: true,
           clientsClaim: true,
           cleanupOutdatedCaches: true,
-          globPatterns: ['**/*.{js,css,html,png,svg,ico,webmanifest}']
+          globPatterns: ['**/*.{js,css,html,png,svg,ico,webmanifest}'],
+          // Outils réservés au chef de section (lecture Excel / PDF) : non préchargés sur les téléphones des étudiants
+          globIgnores: ['**/xlsx-*.js', '**/pdf-*.js', '**/pdf.worker*']
         }
       })
     ]

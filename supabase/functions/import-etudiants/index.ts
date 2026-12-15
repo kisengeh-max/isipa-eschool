@@ -1,10 +1,10 @@
 // Création d'étudiants (liste telle que fournie) + génération des codes.
 // Chaque étudiant est rattaché à une filière (V1.4) ; sa promotion en découle.
-// Réservé au chef de section. Les codes ne sont renvoyés qu'UNE SEULE FOIS.
+// Réservé au chef de section. Le code reste disponible (chiffré) jusqu'à la 1re connexion de l'étudiant.
 // (La mise à jour des étudiants existants se fait directement depuis l'application.)
 import {
   CORS, reponse, erreur, verifierChef, nouveauCodeUnique,
-  motDePasseInterne, emailInterne, afficherCode,
+  motDePasseInterne, emailInterne, afficherCode, chiffrerCode,
 } from "../_shared/outils.ts";
 
 const MAX_PAR_ENVOI = 50;
@@ -30,7 +30,7 @@ Deno.serve(async (req) => {
   const promoDeFiliere = new Map((filieres ?? []).map((f) => [f.id, f.promotion_id]));
   if (lignes.length > MAX_PAR_ENVOI) return erreur(`${MAX_PAR_ENVOI} étudiants maximum par envoi.`);
 
-  const resultats: Array<{ nom: string; email: string | null; whatsapp: string | null; code?: string; erreur?: string }> = [];
+  const resultats: Array<{ id?: string; nom: string; email: string | null; whatsapp: string | null; code?: string; erreur?: string }> = [];
 
   for (const l of lignes) {
     const nom = (l.nom ?? "").replace(/\s+/g, " ").trim();
@@ -56,12 +56,13 @@ Deno.serve(async (req) => {
       const { error: errIns } = await admin.from("etudiants").insert({
         id, promotion_id: promotionId, filiere_id: filiereId, nom_tel_que_fourni: nom, email, whatsapp,
         auth_user_id: cree.user.id, code_empreinte: empreinte,
+        code_en_attente: await chiffrerCode(afficherCode(code)),
       });
       if (errIns) {
         await admin.auth.admin.deleteUser(cree.user.id);
         throw errIns;
       }
-      resultats.push({ nom, email, whatsapp, code: afficherCode(code) });
+      resultats.push({ id, nom, email, whatsapp, code: afficherCode(code) });
     } catch (e) {
       console.error("import", nom, e);
       resultats.push({ nom, email, whatsapp, erreur: "Échec de l'enregistrement" });

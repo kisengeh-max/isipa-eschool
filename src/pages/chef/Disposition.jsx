@@ -78,7 +78,7 @@ export default function DispositionChef() {
           <div><strong>{NOM_COURT}</strong><small>Chef de section{principal ? ' principal' : ''}</small></div>
         </div>
         {MENU.map((m) => (
-          <NavLink key={m.to} to={m.to} className="lien-menu"><Icone nom={m.icone} />{m.nom}</NavLink>
+          <NavLink key={m.to} to={m.to} className={({ isActive }) => `lien-menu ${isActive || pathname.startsWith(m.to) ? 'active' : ''}`}><Icone nom={m.icone} />{m.nom}</NavLink>
         ))}
         {principal && <NavLink to="/chef/chefs" className="lien-menu"><Icone nom="bouclier" />Chefs de section</NavLink>}
         <div className="bas">
@@ -95,7 +95,7 @@ export default function DispositionChef() {
         <header className="entete-mobile">
           <img src={LOGO} alt="" /><strong>{NOM_COURT}</strong>
           <IndicateurHorsLigne compact />
-          <span className="avatar">{initiales}</span>
+          <BoutonTheme />
         </header>
 
         <main className="chef-principal">

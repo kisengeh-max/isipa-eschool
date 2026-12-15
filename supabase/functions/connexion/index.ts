@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
 
   // 2. Recherche de l'étudiant par l'empreinte du code, puis vérification du nom
   const { data: etu } = await admin.from("etudiants")
-    .select("id, nom_tel_que_fourni, actif, promotion_id")
+    .select("id, nom_tel_que_fourni, actif, promotion_id, bloque_jusqu, motif_blocage")
     .eq("code_empreinte", await empreinteCode(code))
     .maybeSingle();
 
@@ -51,9 +51,15 @@ Deno.serve(async (req) => {
     await noterEssai(false);
     return erreur("Nom ou code incorrect. Saisissez votre nom tel qu'il figure sur la liste.", 401);
   }
+  const motif = etu.motif_blocage ? ` Motif : ${etu.motif_blocage}.` : "";
   if (!etu.actif) {
     await noterEssai(false);
-    return erreur("Votre compte est désactivé. Contactez le chef de section.", 403);
+    return erreur(`Votre compte est suspendu jusqu'à nouvel ordre.${motif} Contactez le chef de section.`, 403);
+  }
+  if (etu.bloque_jusqu && new Date(etu.bloque_jusqu) > new Date()) {
+    await noterEssai(false);
+    const fin = new Date(etu.bloque_jusqu).toLocaleString("fr-FR", { timeZone: "Africa/Kinshasa", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    return erreur(`Votre compte est suspendu jusqu'au ${fin}.${motif}`, 403);
   }
 
   // 3. Ouverture de la session
@@ -69,7 +75,8 @@ Deno.serve(async (req) => {
   // 4. Cette session devient la seule valable
   const sessionId = String(lireJeton(sess.session.access_token).session_id ?? "");
   await admin.from("etudiants")
-    .update({ session_active: sessionId || null, derniere_connexion: new Date().toISOString() })
+    // 1re connexion réussie : le code en attente d'envoi est effacé (seule l'empreinte reste)
+    .update({ session_active: sessionId || null, derniere_connexion: new Date().toISOString(), code_en_attente: null })
     .eq("id", etu.id);
   await noterEssai(true);
 

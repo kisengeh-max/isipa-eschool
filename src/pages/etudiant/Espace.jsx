@@ -10,6 +10,7 @@ import Icone from '../../composants/Icone'
 import IndicateurHorsLigne from '../../composants/IndicateurHorsLigne'
 import BoutonTheme from '../../composants/BoutonTheme'
 import { LOGO } from '../../config'
+import { chargerFeries, ferieDuJour } from '../../lib/feries'
 
 const AVANCE_MINUTES = 15  // le bouton s'active 15 min avant le début
 
@@ -33,6 +34,7 @@ export default function EspaceEtudiant() {
   const [maintenant, setMaintenant] = useState(new Date())
   const [rejoints, setRejoints] = useState({})
   const [onglet, setOnglet] = useState('cours')
+  const [feries, setFeries] = useState([])
 
   const deconnecter = useCallback(async (message) => {
     if (message) sessionStorage.setItem('isipa-message', message)
@@ -47,6 +49,8 @@ export default function EspaceEtudiant() {
     (async () => {
       const p = await lireCache('etudiant-profil')
       const h = await lireCache('etudiant-horaires')
+      const f = await lireCache('jours-feries')
+      if (f) setFeries(f.valeur)
       if (p) setProfil(p.valeur)
       if (h) { setHoraires(h.valeur); setMajLe(h.enregistre_le) }
       setChargement(false)
@@ -82,6 +86,7 @@ export default function EspaceEtudiant() {
       await ecrireCache('etudiant-horaires', h)
       setMajLe(new Date().toISOString())
     }
+    chargerFeries().then((f) => { setFeries(f); ecrireCache('jours-feries', f) }).catch(() => {})
     envoyerFile()
   }, [deconnecter])
 
@@ -182,6 +187,7 @@ export default function EspaceEtudiant() {
                 <p className={`jour-titre ${date === aujourdhui ? 'aujourdhui' : ''}`}>
                   {date === aujourdhui ? "Aujourd'hui — " : ''}{dateLongue(date)}
                 </p>
+                {ferieDuJour(date, feries) && <p className="pastille rouge" style={{ marginBottom: 10 }}><Icone nom="calendrier" />Jour férié : {ferieDuJour(date, feries).nom}</p>}
                 {liste.map((h) => {
                   const etat = etatCours(h, maintenant)
                   return (

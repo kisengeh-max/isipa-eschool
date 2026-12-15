@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from 'react-router-dom'
 import { configurationManquante } from './lib/supabase'
 import { lireRole } from './lib/session'
 import Fond from './composants/Fond'
+import Dialogues from './composants/Dialogues'
 import ConnexionEtudiant from './pages/etudiant/Connexion'
 import EspaceEtudiant from './pages/etudiant/Espace'
 import ConnexionChef from './pages/chef/Connexion'
@@ -12,6 +13,7 @@ import Horaires from './pages/chef/Horaires'
 import Promotions from './pages/chef/Promotions'
 import Compte from './pages/chef/Compte'
 import Chefs from './pages/chef/Chefs'
+import Filiere from './pages/chef/Filiere'
 
 function Accueil() {
   const role = lireRole()
@@ -35,6 +37,7 @@ export default function App() {
   return (
     <>
       <Fond />
+      <Dialogues />
       <Routes>
         <Route path="/" element={<Accueil />} />
         <Route path="/connexion" element={<ConnexionEtudiant />} />
@@ -46,6 +49,7 @@ export default function App() {
           <Route path="etudiants" element={<Etudiants />} />
           <Route path="horaires" element={<Horaires />} />
           <Route path="promotions" element={<Promotions />} />
+          <Route path="promotions/filiere/:id" element={<Filiere />} />
           <Route path="compte" element={<Compte />} />
           <Route path="chefs" element={<Chefs />} />
         </Route>

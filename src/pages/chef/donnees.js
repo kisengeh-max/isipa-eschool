@@ -12,7 +12,7 @@ export async function chargerEtudiants() {
   const tous = []
   for (let debut = 0; ; debut += 1000) {
     const { data, error } = await supabase.from('etudiants')
-      .select('id, promotion_id, filiere_id, nom_tel_que_fourni, email, whatsapp, actif, derniere_connexion, cree_le')
+      .select('id, promotion_id, filiere_id, nom_tel_que_fourni, email, whatsapp, actif, derniere_connexion, cree_le, bloque_jusqu, motif_blocage, code_envoye_le, code_envoye_par')
       .order('nom_tel_que_fourni')
       .range(debut, debut + 999)
     if (error) throw error

@@ -6,6 +6,7 @@ import { lienWhatsApp, adresseApplication } from '../../lib/whatsapp'
 import { NOM_APP } from '../../config'
 import Modale from '../../composants/Modale'
 import Icone from '../../composants/Icone'
+import { confirmer, notifier } from '../../composants/Dialogues'
 
 // Gestion des chefs de section — RÉSERVÉE AU CHEF PRINCIPAL (V1.5).
 // Un nouveau chef reçoit un mot de passe PROVISOIRE qu'il remplace lui-même à sa 1re connexion.
@@ -40,7 +41,7 @@ export default function Chefs() {
   }
 
   async function reinitialiser(c) {
-    if (!window.confirm(`Donner un nouveau mot de passe provisoire à ${c.email} ?\nSon mot de passe actuel ne fonctionnera plus.`)) return
+    if (!await confirmer({ titre: 'Nouveau mot de passe provisoire ?', message: `Pour ${c.email}. Son mot de passe actuel ne fonctionnera plus.`, bouton: 'Confirmer' })) return
     const { data, erreur: err } = await appelerFonction('gerer-etudiant', { action: 'chef_reinitialiser', chef_id: c.id })
     if (err) return setErreur(err)
     setResultat(data)
@@ -48,7 +49,7 @@ export default function Chefs() {
   }
 
   async function retirer(c) {
-    if (!window.confirm(`Retirer ${c.email} ?\nSon compte sera supprimé et il perdra immédiatement l'accès.`)) return
+    if (!await confirmer({ titre: 'Retirer ce chef de section ?', message: `${c.email} perdra immédiatement l'accès et son compte sera supprimé.`, bouton: 'Retirer', danger: true, saisie: 'SUPPRIMER' })) return
     const { erreur: err } = await appelerFonction('gerer-etudiant', { action: 'chef_retirer', chef_id: c.id })
     if (err) return setErreur(err)
     charger()
