@@ -1,8 +1,11 @@
 # Ajouter un chef de section (depuis l'application)
 
 Depuis la V1.3, tout se fait dans l'application, sans Supabase ni SQL.
+Depuis la V1.5, seul le **chef de section principal** (`percepteur.orea@gmail.com`) voit la page
+« Chefs de section ». Les autres chefs ont tous les autres droits, mais ne peuvent ni voir, ni ajouter,
+ni retirer un chef.
 
-## 1. L'assistant (ou un chef déjà en place)
+## 1. Le chef de section principal
 
 1. Ouvrir <https://kisengeh-max.github.io/isipa-eschool/#/chef/chefs>
 2. **Ajouter un chef de section** : saisir son email → **Créer le compte**.

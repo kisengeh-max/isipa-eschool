@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import Icone from './Icone'
 
 export default function Modale({ titre, onFermer, children, large = false }) {
   useEffect(() => {
@@ -8,11 +9,11 @@ export default function Modale({ titre, onFermer, children, large = false }) {
   }, [onFermer])
 
   return (
-    <div className="modale-fond" onMouseDown={(e) => { if (e.target === e.currentTarget && onFermer) onFermer() }}>
+    <div className="voile" onMouseDown={(e) => { if (e.target === e.currentTarget && onFermer) onFermer() }}>
       <div className={`modale ${large ? 'large' : ''}`} role="dialog" aria-modal="true" aria-label={titre}>
         <div className="modale-entete">
           <h2>{titre}</h2>
-          {onFermer && <button className="bouton-icone" onClick={onFermer} aria-label="Fermer">✕</button>}
+          {onFermer && <button className="icone-bouton" onClick={onFermer} aria-label="Fermer"><Icone nom="fermer" epais={2.4} /></button>}
         </div>
         <div className="modale-corps">{children}</div>
       </div>

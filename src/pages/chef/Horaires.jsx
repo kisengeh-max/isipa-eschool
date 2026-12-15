@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase'
 import { chargerPromotions, chargerEtudiants } from './donnees'
 import { dateISO, lundiDe, ajouterJours, dateLongue, heureCourte, dateHeure } from '../../lib/dates'
 import Modale from '../../composants/Modale'
+import Icone from '../../composants/Icone'
 
 const VIDE = { promotion_id: 1, date: dateISO(), heure_debut: '08:00', heure_fin: '12:00', intitule_cours: '', enseignant: '' }
 
@@ -96,52 +97,58 @@ export default function Horaires() {
     setLundi(ajouterJours(lundi, 7))
   }
 
+  const aujourdhui = dateISO()
+  const ordrePromo = (id) => Math.max(1, promos.findIndex((p) => p.id === id) + 1)
+
   return (
     <>
-      <h1>Horaires</h1>
-
-      <div className="barre-outils">
-        <button className="bouton" onClick={() => setLundi(ajouterJours(lundi, -7))}>◀</button>
-        <strong>Semaine du {dateLongue(lundi)}</strong>
-        <button className="bouton" onClick={() => setLundi(ajouterJours(lundi, 7))}>▶</button>
-        <button className="bouton lien" onClick={() => setLundi(lundiDe(dateISO()))}>Cette semaine</button>
+      <div className="titre-vue">
+        <div><h1>Horaires</h1><p className="sous">Cours visibles par les étudiants de chaque promotion</p></div>
+        <div className="outils" style={{ margin: 0 }}>
+          <button className="bouton jaune" onClick={() => setFormulaire({ ...VIDE, promotion_id: filtre || 1, date: lundi <= aujourdhui && dimanche >= aujourdhui ? aujourdhui : lundi })}>
+            <Icone nom="plus" epais={2.4} />Ajouter un cours
+          </button>
+          <button className="bouton" onClick={copierSemaine}><Icone nom="copier" />Copier vers la semaine suivante</button>
+        </div>
       </div>
 
-      <div className="barre-outils">
-        <select value={filtre} onChange={(e) => setFiltre(Number(e.target.value))}>
+      <div className="outils">
+        <div className="semaine">
+          <button className="icone-bouton" onClick={() => setLundi(ajouterJours(lundi, -7))} aria-label="Semaine précédente"><Icone nom="gauche" epais={2.4} /></button>
+          <strong>Semaine du {dateLongue(lundi)}</strong>
+          <button className="icone-bouton" onClick={() => setLundi(ajouterJours(lundi, 7))} aria-label="Semaine suivante"><Icone nom="droite" epais={2.4} /></button>
+          <button className="bouton lien" onClick={() => setLundi(lundiDe(aujourdhui))}>Cette semaine</button>
+        </div>
+        <select style={{ maxWidth: 260, marginLeft: 'auto' }} value={filtre} onChange={(e) => setFiltre(Number(e.target.value))}>
           <option value={0}>Toutes les promotions</option>
           {promos.map((p) => <option key={p.id} value={p.id}>{p.nom}</option>)}
         </select>
-        <button className="bouton principal" onClick={() => setFormulaire({ ...VIDE, promotion_id: filtre || 1, date: lundi < dateISO() && dimanche >= dateISO() ? dateISO() : lundi })}>
-          + Ajouter un cours
-        </button>
-        <button className="bouton" onClick={copierSemaine}>Copier vers la semaine suivante</button>
       </div>
 
-      {erreur && <p className="erreur" role="alert">{erreur}</p>}
-      {message && <p className="succes" role="status">{message}</p>}
+      {erreur && <p className="erreur marge" role="alert">{erreur}</p>}
+      {message && <p className="succes marge" role="status">{message}</p>}
 
-      {jours.map(([date, cours]) => (
-        <section key={date} className="jour">
-          <h3 className={date === dateISO() ? 'aujourdhui' : ''}>{dateLongue(date)}</h3>
-          {cours.length === 0 && <p className="aide">—</p>}
-          {cours.map((h) => (
-            <div key={h.id} className="carte ligne-cours">
-              <div>
-                <strong>{heureCourte(h.heure_debut)} – {heureCourte(h.heure_fin)}</strong> · {h.intitule_cours}
-                <p className="aide">{nomPromo(h.promotion_id)}{h.enseignant ? ` · ${h.enseignant}` : ''}</p>
+      <div className="jours cascade" key={lundi + filtre}>
+        {jours.map(([date, cours]) => (
+          <div key={date} className={`carte jour-col ${date === aujourdhui ? 'aujourdhui' : ''}`}>
+            <h4>{date === aujourdhui ? "Aujourd'hui · " : ''}{dateLongue(date)}</h4>
+            {cours.length === 0 && <p className="aide">Pas de cours</p>}
+            {cours.map((h) => (
+              <div key={h.id} className={`creneau p${ordrePromo(h.promotion_id)}`}>
+                <strong>{h.intitule_cours}</strong>
+                <small>{heureCourte(h.heure_debut)} – {heureCourte(h.heure_fin)} · {nomPromo(h.promotion_id)}{h.enseignant ? ` · ${h.enseignant}` : ''}</small>
+                <div className="actions">
+                  <button className="pastille jaune" style={{ border: 0, cursor: 'pointer' }} onClick={() => setDetail(h)}>
+                    {clicsParCours[h.id]?.size ?? 0} / {actifsPromo(h.promotion_id).length} ont rejoint
+                  </button>
+                  <button className="bouton petit" aria-label="Modifier" title="Modifier" onClick={() => setFormulaire({ ...h, heure_debut: heureCourte(h.heure_debut), heure_fin: heureCourte(h.heure_fin), enseignant: h.enseignant ?? '' })}><Icone nom="crayon" taille={15} /></button>
+                  <button className="bouton petit danger" onClick={() => supprimer(h)} aria-label="Supprimer"><Icone nom="corbeille" taille={15} /></button>
+                </div>
               </div>
-              <div className="actions">
-                <button className="pastille bouton-pastille" onClick={() => setDetail(h)}>
-                  {clicsParCours[h.id]?.size ?? 0} / {actifsPromo(h.promotion_id).length} ont rejoint
-                </button>
-                <button className="bouton petit" onClick={() => setFormulaire({ ...h, heure_debut: heureCourte(h.heure_debut), heure_fin: heureCourte(h.heure_fin), enseignant: h.enseignant ?? '' })}>Modifier</button>
-                <button className="bouton petit danger" onClick={() => supprimer(h)}>Supprimer</button>
-              </div>
-            </div>
-          ))}
-        </section>
-      ))}
+            ))}
+          </div>
+        ))}
+      </div>
 
       {formulaire && (
         <Modale titre={formulaire.id ? 'Modifier le cours' : 'Ajouter un cours'} onFermer={() => setFormulaire(null)}>
@@ -168,8 +175,8 @@ export default function Horaires() {
             <label>Enseignant (facultatif)
               <input value={formulaire.enseignant} onChange={(e) => setFormulaire({ ...formulaire, enseignant: e.target.value })} />
             </label>
-            {erreur && <p className="erreur">{erreur}</p>}
-            <button className="bouton principal plein">Enregistrer</button>
+            {erreur && <p className="erreur marge">{erreur}</p>}
+            <button className="bouton jaune plein">Enregistrer</button>
           </form>
         </Modale>
       )}
@@ -184,13 +191,13 @@ export default function Horaires() {
             return (
               <div className="deux-colonnes">
                 <div>
-                  <h3>Ont cliqué sur « Rejoindre » ({ont.length})</h3>
+                  <h3 className="marge">Ont cliqué sur « Rejoindre » ({ont.length})</h3>
                   <ul className="liste-simple">
                     {ont.map((e) => <li key={e.id}>{e.nom_tel_que_fourni} <span className="aide">{dateHeure(vus.get(e.id))}</span></li>)}
                   </ul>
                 </div>
                 <div>
-                  <h3>N'ont pas cliqué ({pas.length})</h3>
+                  <h3 className="marge">N'ont pas cliqué ({pas.length})</h3>
                   <ul className="liste-simple">
                     {pas.map((e) => <li key={e.id}>{e.nom_tel_que_fourni}</li>)}
                   </ul>

@@ -11,8 +11,12 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 const FORMAT_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 async function actionsChefs(admin: SupabaseClient, moi: string, corps: Record<string, string>): Promise<Response> {
+  // V1.5 : la gestion des chefs est réservée au chef PRINCIPAL
+  const { data: moiChef } = await admin.from("chefs").select("principal").eq("auth_user_id", moi).maybeSingle();
+  if (!moiChef?.principal) return erreur("Réservé au chef de section principal.", 403);
+
   if (corps.action === "chef_lister") {
-    const { data: chefs, error } = await admin.from("chefs").select("auth_user_id, doit_changer_mdp, cree_le").order("cree_le");
+    const { data: chefs, error } = await admin.from("chefs").select("auth_user_id, doit_changer_mdp, principal, cree_le").order("cree_le");
     if (error) return erreur("Lecture impossible.", 500);
     const liste = [];
     for (const c of chefs ?? []) {
@@ -24,6 +28,7 @@ async function actionsChefs(admin: SupabaseClient, moi: string, corps: Record<st
         derniere_connexion: data.user?.last_sign_in_at ?? null,
         cree_le: c.cree_le,
         moi: c.auth_user_id === moi,
+        principal: c.principal,
       });
     }
     return reponse({ chefs: liste });
@@ -52,8 +57,9 @@ async function actionsChefs(admin: SupabaseClient, moi: string, corps: Record<st
 
   // Les actions suivantes portent sur un chef existant
   const cible = corps.chef_id ?? "";
-  const { data: chef } = await admin.from("chefs").select("auth_user_id").eq("auth_user_id", cible).maybeSingle();
+  const { data: chef } = await admin.from("chefs").select("auth_user_id, principal").eq("auth_user_id", cible).maybeSingle();
   if (!chef) return erreur("Chef de section introuvable.", 404);
+  if (chef.principal) return erreur("Le compte du chef principal ne peut pas être modifié ici.", 403);
 
   if (corps.action === "chef_reinitialiser") {
     const mdp = motDePasseProvisoire();

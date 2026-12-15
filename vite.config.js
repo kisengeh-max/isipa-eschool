@@ -11,7 +11,7 @@ export default defineConfig(({ mode }) => {
       react(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icones/apple-touch-icon.png', 'icones/favicon.png'],
+        includeAssets: ['icones/apple-touch-icon.png', 'icones/favicon.png', 'icones/logo.png'],
         manifest: {
           name: 'ISIPA E-SCHOOL',
           short_name: 'E-SCHOOL',
@@ -21,8 +21,8 @@ export default defineConfig(({ mode }) => {
           scope: base,
           display: 'standalone',
           orientation: 'portrait',
-          background_color: '#ffffff',
-          theme_color: '#1f4e79',
+          background_color: '#f6f8ff',
+          theme_color: '#f6f8ff',
           icons: [
             { src: 'icones/icone-192.png', sizes: '192x192', type: 'image/png' },
             { src: 'icones/icone-512.png', sizes: '512x512', type: 'image/png' },

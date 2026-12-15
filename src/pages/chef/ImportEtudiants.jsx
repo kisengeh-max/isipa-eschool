@@ -208,7 +208,7 @@ export default function ImportEtudiants({ filieres, promos, existants, onFermer,
 
       {feuilles.length > 0 && (
         <>
-          <h3>1. Feuilles et filières</h3>
+          <h3 className="marge">1. Feuilles et filières</h3>
           {feuilles.map((f, i) => (
             <div key={i} className="ligne-import">
               <label className="case">
@@ -227,7 +227,7 @@ export default function ImportEtudiants({ filieres, promos, existants, onFermer,
             La première ligne de chaque feuille contient les titres des colonnes
           </label>
 
-          <h3>2. Rôle de chaque colonne</h3>
+          <h3 style={{ margin: '16px 0 6px' }}>2. Rôle de chaque colonne</h3>
           <p className="aide">Nom réparti sur plusieurs colonnes (nom, postnom, prénom) : marquez-les toutes « Partie du nom ».</p>
           <div className="colonnes-import">
             {titres.map((t, i) => (
@@ -245,7 +245,7 @@ export default function ImportEtudiants({ filieres, promos, existants, onFermer,
 
           {valeursInconnues.length > 0 && (
             <>
-              <h3>Filières non reconnues</h3>
+              <h3 style={{ margin: '16px 0 6px' }}>Filières non reconnues</h3>
               <p className="aide">Indiquez à quelle filière correspond chaque valeur trouvée dans le fichier.</p>
               <div className="colonnes-import">
                 {valeursInconnues.map((v) => (
@@ -260,18 +260,18 @@ export default function ImportEtudiants({ filieres, promos, existants, onFermer,
             </>
           )}
 
-          <h3>3. Résultat de l'analyse ({lignesFichier.length} noms lus)</h3>
+          <h3 style={{ margin: '16px 0 10px' }}>3. Résultat de l'analyse ({lignesFichier.length} noms lus)</h3>
 
           <div className="grille-stats">
-            <div className="carte"><span className="chiffre">{analyse.nouveaux.length}</span><span className="aide">nouveaux (codes générés)</span></div>
-            <div className="carte"><span className="chiffre">{aMettreAJour.length}</span><span className="aide">à compléter</span></div>
-            <div className="carte"><span className="chiffre">{analyse.inchanges.length}</span><span className="aide">déjà à jour</span></div>
+            <div><strong>{analyse.nouveaux.length}</strong><span className="aide">nouveaux (codes générés)</span></div>
+            <div><strong>{aMettreAJour.length}</strong><span className="aide">à compléter</span></div>
+            <div><strong>{analyse.inchanges.length}</strong><span className="aide">déjà à jour</span></div>
           </div>
 
           {analyse.nouveaux.length > 0 && (
             <details>
               <summary>Nouveaux étudiants ({analyse.nouveaux.length})</summary>
-              <Liste elements={analyse.nouveaux} rendu={(n) => <li key={n.cle}>{n.nom} <span className="aide">→ {nomFiliere(n.filiereId)}</span></li>} />
+              <Liste elements={analyse.nouveaux} rendu={(n) => <li key={n.cle}>{n.nom} <span className="aide">: {nomFiliere(n.filiereId)}</span></li>} />
             </details>
           )}
 
@@ -282,7 +282,7 @@ export default function ImportEtudiants({ filieres, promos, existants, onFermer,
                 <li key={m.cle}>{m.etudiant.nom_tel_que_fourni}{' '}
                   <span className="aide">
                     {m.changements.email && `+ email `}{m.changements.whatsapp && `+ WhatsApp `}
-                    {m.changements.filiere_id && `→ ${nomFiliere(m.changements.filiere_id)}`}
+                    {m.changements.filiere_id && `filière ${nomFiliere(m.changements.filiere_id)}`}
                   </span>
                 </li>
               )} />
@@ -290,7 +290,7 @@ export default function ImportEtudiants({ filieres, promos, existants, onFermer,
           )}
 
           {analyse.probables.length > 0 && (
-            <div className="carte alerte">
+            <div className="avertissement" style={{ display: 'block' }}>
               <strong>{analyse.probables.length} correspondance(s) probable(s)</strong> : noms incomplets (sans postnom, par exemple).
               Décochez celles qui sont fausses.
               <ul className="liste-simple">
@@ -307,7 +307,7 @@ export default function ImportEtudiants({ filieres, promos, existants, onFermer,
           )}
 
           {analyse.sansFiliere.length > 0 && (
-            <div className="carte alerte">
+            <div className="avertissement" style={{ display: 'block' }}>
               <strong>{analyse.sansFiliere.length} nouveau(x) nom(s) sans filière</strong> : ils ne seront pas créés,
               sauf si vous choisissez une filière pour eux.
               <select value={filiereDefaut} onChange={(e) => setFiliereDefaut(e.target.value)}>
@@ -319,7 +319,7 @@ export default function ImportEtudiants({ filieres, promos, existants, onFermer,
           )}
 
           {analyse.ambigus.length > 0 && (
-            <div className="carte alerte">
+            <div className="avertissement" style={{ display: 'block' }}>
               <strong>{analyse.ambigus.length} nom(s) ambigu(s)</strong>, ignorés : plusieurs étudiants portent ce nom.
               Complétez-les à la main depuis leur fiche.
               <Liste elements={analyse.ambigus} rendu={(a) => <li key={a.cle}>{a.nom} <span className="aide">({a.candidats.length} étudiants)</span></li>} />
@@ -332,10 +332,10 @@ export default function ImportEtudiants({ filieres, promos, existants, onFermer,
           </label>
           <p className="aide">Décoché : seules les informations manquantes sont ajoutées.</p>
 
-          {erreur && <p className="erreur">{erreur}</p>}
+          {erreur && <p className="erreur marge">{erreur}</p>}
           {progression
-            ? <p className="succes">{progression.texte}… {progression.fait} / {progression.total}. Ne fermez pas la page.</p>
-            : <button className="bouton principal plein" onClick={appliquer}>
+            ? <p className="succes marge">{progression.texte}… {progression.fait} / {progression.total}. Ne fermez pas la page.</p>
+            : <button className="bouton jaune plein" onClick={appliquer}>
                 Valider : {analyse.nouveaux.length} à créer, {aMettreAJour.length} à compléter
               </button>}
           <p className="aide">Filières des promotions : {promos.map((p) => `${nomPromo(p.id)} (${filieres.filter((f) => f.promotion_id === p.id).length})`).join(' · ')}</p>

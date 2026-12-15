@@ -6,6 +6,10 @@ import { lireRole, ecrireRole } from '../../lib/session'
 import { dateISO, ajouterJours, dateLongue, heureCourte, moment, dateHeure } from '../../lib/dates'
 import { useEnLigne } from '../../composants/useEnLigne'
 import Installer from '../../composants/Installer'
+import Icone from '../../composants/Icone'
+import IndicateurHorsLigne from '../../composants/IndicateurHorsLigne'
+import BoutonTheme from '../../composants/BoutonTheme'
+import { LOGO } from '../../config'
 
 const AVANCE_MINUTES = 15  // le bouton s'active 15 min avant le début
 
@@ -28,6 +32,7 @@ export default function EspaceEtudiant() {
   const [chargement, setChargement] = useState(true)
   const [maintenant, setMaintenant] = useState(new Date())
   const [rejoints, setRejoints] = useState({})
+  const [onglet, setOnglet] = useState('cours')
 
   const deconnecter = useCallback(async (message) => {
     if (message) sessionStorage.setItem('isipa-message', message)
@@ -113,70 +118,111 @@ export default function EspaceEtudiant() {
   }
 
   if (lireRole() !== 'etudiant') return <Navigate to="/connexion" replace />
-  if (chargement) return <main className="page"><p className="aide">Chargement…</p></main>
+  if (chargement) return <main className="page-etroite"><p className="aide centre" style={{ marginTop: 40 }}>Chargement…</p></main>
 
   const aujourdhui = dateISO(maintenant)
+  const lien = profil?.promotion?.lien_meet
+  // Le cours mis en avant : celui en cours, sinon celui qui commence dans moins de 15 minutes
+  const vedette = horaires.find((h) => h.date === aujourdhui && etatCours(h, maintenant) === 'en-cours')
+    || horaires.find((h) => h.date === aujourdhui && etatCours(h, maintenant) === 'bientot')
+  const avancement = vedette && etatCours(vedette, maintenant) === 'en-cours'
+    ? Math.min(100, Math.round(((maintenant - moment(vedette.date, vedette.heure_debut)) /
+        (moment(vedette.date, vedette.heure_fin) - moment(vedette.date, vedette.heure_debut))) * 100))
+    : 0
+
+  const BoutonRejoindre = ({ h }) => (
+    <button className="bouton jaune plein" disabled={!enLigne || !lien} onClick={() => rejoindre(h)}>
+      <Icone nom="lecture" /> {rejoints[h.id] ? 'Rejoindre à nouveau' : 'Rejoindre le cours'}
+    </button>
+  )
 
   return (
-    <main className="page etroite">
-      <header className="entete-espace">
-        <div>
-          <p className="sous-titre">{profil?.filiere ? `${profil.filiere} · ` : ''}{profil?.promotion?.nom ?? 'Ma promotion'}</p>
-          <h1 className="nom-etudiant">{profil?.nom ?? '…'}</h1>
+    <main className="page-etroite">
+      <header className="etu-barre entree">
+        <img src={LOGO} alt="" />
+        <div className="qui">
+          <div className="nom">{profil?.nom ?? '…'}</div>
+          {profil?.filiere && <span className="pastille jaune">{profil.filiere}</span>}{' '}
+          <span className="sous">{profil?.promotion?.nom ?? ''}</span>
         </div>
-        <button className="bouton lien" onClick={() => deconnecter()}>Déconnexion</button>
+        <IndicateurHorsLigne compact />
+        <BoutonTheme />
+        <button className="icone-bouton" onClick={() => deconnecter()} aria-label="Déconnexion" title="Déconnexion"><Icone nom="sortie" /></button>
       </header>
 
-      {!profil && !enLigne && (
-        <div className="carte alerte">Connectez-vous une première fois à Internet pour charger vos horaires.</div>
-      )}
+      {onglet === 'cours' && (
+        <div className="cascade" key="cours">
+          {!profil && !enLigne && (
+            <div className="avertissement"><Icone nom="horsligne" /> Connectez-vous une première fois à Internet pour charger vos horaires.</div>
+          )}
 
-      <h2>Mes cours</h2>
-      {majLe && <p className="aide">Mis à jour le {dateHeure(majLe)}</p>}
+          {vedette && (
+            <section className="hero">
+              <span className={`direct ${etatCours(vedette, maintenant) === 'en-cours' ? '' : 'bientot'}`}>
+                {etatCours(vedette, maintenant) === 'en-cours' ? 'EN COURS' : 'COMMENCE BIENTÔT'}
+              </span>
+              <h2>{vedette.intitule_cours}</h2>
+              <p className="sous">{heureCourte(vedette.heure_debut)} – {heureCourte(vedette.heure_fin)}{vedette.enseignant ? ` · ${vedette.enseignant}` : ''}</p>
+              <div className="progression" aria-label="Avancement du cours"><div style={{ width: `${avancement}%` }} /></div>
+              <BoutonRejoindre h={vedette} />
+              {!enLigne && <p className="sous" style={{ marginTop: 8, marginBottom: 0 }}>Connexion Internet nécessaire pour rejoindre.</p>}
+              {enLigne && !lien && <p className="sous" style={{ marginTop: 8, marginBottom: 0 }}>Lien du cours pas encore disponible.</p>}
+            </section>
+          )}
 
-      {parJour.length === 0 && profil && (
-        <div className="carte vide">Aucun cours prévu dans les 2 prochaines semaines.</div>
-      )}
+          {parJour.length === 0 && profil && (
+            <div className="carte vide"><Icone nom="calendrier" /><div>Aucun cours prévu dans les 2 prochaines semaines.</div></div>
+          )}
 
-      {parJour.map(([date, cours]) => (
-        <section key={date} className="jour">
-          <h3 className={date === aujourdhui ? 'aujourdhui' : ''}>
-            {date === aujourdhui ? "Aujourd'hui — " : ''}{dateLongue(date)}
-          </h3>
-          {cours.map((h) => {
-            const etat = etatCours(h, maintenant)
-            const actif = etat === 'en-cours' || etat === 'bientot'
+          {parJour.map(([date, cours]) => {
+            const liste = cours.filter((h) => h !== vedette)
+            if (liste.length === 0) return null
             return (
-              <article key={h.id} className={`carte cours ${etat}`}>
-                <div className="cours-infos">
-                  <p className="cours-heure">{heureCourte(h.heure_debut)} – {heureCourte(h.heure_fin)}</p>
-                  <p className="cours-titre">{h.intitule_cours}</p>
-                  {h.enseignant && <p className="aide">{h.enseignant}</p>}
-                  {etat === 'en-cours' && <span className="pastille verte">En cours</span>}
-                  {etat === 'termine' && <span className="pastille grise">Terminé</span>}
-                </div>
-                {etat !== 'termine' && (
-                  <button
-                    className="bouton principal"
-                    disabled={!actif || !enLigne || !profil?.promotion?.lien_meet}
-                    onClick={() => rejoindre(h)}
-                  >
-                    {rejoints[h.id] ? 'Rejoindre à nouveau' : 'Rejoindre le cours'}
-                  </button>
-                )}
-                {etat === 'a-venir' && <p className="aide">Disponible {AVANCE_MINUTES} min avant le début</p>}
-                {actif && !enLigne && <p className="aide">Connexion Internet nécessaire pour rejoindre.</p>}
-                {actif && enLigne && !profil?.promotion?.lien_meet && (
-                  <p className="aide">Lien du cours pas encore disponible.</p>
-                )}
-              </article>
+              <section key={date}>
+                <p className={`jour-titre ${date === aujourdhui ? 'aujourdhui' : ''}`}>
+                  {date === aujourdhui ? "Aujourd'hui — " : ''}{dateLongue(date)}
+                </p>
+                {liste.map((h) => {
+                  const etat = etatCours(h, maintenant)
+                  return (
+                    <article key={h.id} className={`carte cours ${etat === 'termine' ? 'termine' : ''}`}>
+                      <div className="heure"><strong>{heureCourte(h.heure_debut)}</strong><span>{heureCourte(h.heure_fin)}</span></div>
+                      <div className="infos">
+                        <strong>{h.intitule_cours}</strong>
+                        {h.enseignant && <span className="sous" style={{ fontSize: '.84rem' }}>{h.enseignant}</span>}
+                      </div>
+                      {etat === 'termine' && <span className="etat fini">Terminé</span>}
+                      {etat === 'a-venir' && <span className="etat avenir">{date === aujourdhui ? heureCourte(h.heure_debut) : (date === ajouterJours(aujourdhui, 1) ? 'Demain' : 'À venir')}</span>}
+                      {(etat === 'en-cours' || etat === 'bientot') && <div className="rejoindre"><BoutonRejoindre h={h} /></div>}
+                    </article>
+                  )
+                })}
+              </section>
             )
           })}
-        </section>
-      ))}
 
-      <Installer />
-      <p className="pied aide">Replays, messages et présences : prochaines versions.</p>
+          {majLe && <p className="aide centre" style={{ marginTop: 14 }}>Mis à jour le {dateHeure(majLe)}</p>}
+          <div style={{ marginTop: 14 }}><Installer /></div>
+        </div>
+      )}
+
+      {onglet !== 'cours' && (
+        <div className="carte vide entree" key={onglet} style={{ marginTop: 20 }}>
+          <Icone nom={onglet === 'replays' ? 'casque' : 'bulle'} />
+          <div style={{ fontSize: '1.1rem', color: 'var(--texte)' }}>{onglet === 'replays' ? 'Replays' : 'Messages'}</div>
+          <p className="sous" style={{ marginTop: 6 }}>
+            {onglet === 'replays'
+              ? 'Bientôt : réécoutez les cours des 5 derniers jours, même sans Internet.'
+              : 'Bientôt : les messages de votre chef de section.'}
+          </p>
+        </div>
+      )}
+
+      <nav className="nav-bas">
+        <button className={onglet === 'cours' ? 'actif' : ''} onClick={() => setOnglet('cours')}><Icone nom="calendrier" />Cours</button>
+        <button className={onglet === 'replays' ? 'actif' : ''} onClick={() => setOnglet('replays')}><Icone nom="casque" />Replays</button>
+        <button className={onglet === 'messages' ? 'actif' : ''} onClick={() => setOnglet('messages')}><Icone nom="bulle" />Messages</button>
+      </nav>
     </main>
   )
 }

@@ -1,7 +1,7 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { configurationManquante } from './lib/supabase'
 import { lireRole } from './lib/session'
-import BandeauHorsLigne from './composants/BandeauHorsLigne'
+import Fond from './composants/Fond'
 import ConnexionEtudiant from './pages/etudiant/Connexion'
 import EspaceEtudiant from './pages/etudiant/Espace'
 import ConnexionChef from './pages/chef/Connexion'
@@ -23,8 +23,8 @@ function Accueil() {
 export default function App() {
   if (configurationManquante) {
     return (
-      <main className="page etroite">
-        <div className="carte alerte">
+      <main className="page-etroite">
+        <div className="carte pad" style={{ marginTop: 40 }}>
           <h1>Configuration manquante</h1>
           <p>Les variables <code>VITE_SUPABASE_URL</code> et <code>VITE_SUPABASE_ANON_KEY</code> ne sont pas définies.
             Voir <code>docs/INSTALLATION-V1.md</code>.</p>
@@ -34,7 +34,7 @@ export default function App() {
   }
   return (
     <>
-      <BandeauHorsLigne />
+      <Fond />
       <Routes>
         <Route path="/" element={<Accueil />} />
         <Route path="/connexion" element={<ConnexionEtudiant />} />

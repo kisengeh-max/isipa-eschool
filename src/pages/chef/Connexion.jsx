@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { NOM_APP, INITIALES_APP } from '../../config'
+import { NOM_COURT, LOGO } from '../../config'
+import IndicateurHorsLigne from '../../composants/IndicateurHorsLigne'
+import BoutonTheme from '../../composants/BoutonTheme'
 import { supabase } from '../../lib/supabase'
 import { ecrireRole } from '../../lib/session'
 
@@ -39,30 +41,36 @@ export default function ConnexionChef() {
   }
 
   return (
-    <main className="page etroite">
-      <header className="marque">
-        <div className="logo">{INITIALES_APP}</div>
-        <h1>{NOM_APP}</h1>
-        <p className="sous-titre">Espace chef de section</p>
-      </header>
+    <main className="page-etroite">
+      <div className="coin-haut" style={{ display: 'flex', gap: 8 }}>
+        <IndicateurHorsLigne />
+        <BoutonTheme />
+      </div>
+      <div className="connexion-ecran cascade">
+        <img className="blason" src={LOGO} alt="Blason ISIPA-IDIOFA" />
+        <div>
+          <h1 className="titre-app"><span>{NOM_COURT}</span></h1>
+          <p className="sous centre" style={{ marginTop: 8 }}>Espace chef de section</p>
+        </div>
 
-      <form className="carte" onSubmit={seConnecter}>
-        <label>Email
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required />
-        </label>
-        <label>Mot de passe
-          <input type={voir ? 'text' : 'password'} value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} autoComplete="current-password" required />
-        </label>
-        <label className="case">
-          <input type="checkbox" checked={voir} onChange={(e) => setVoir(e.target.checked)} />
-          Afficher le mot de passe
-        </label>
-        {erreur && <p className="erreur" role="alert">{erreur}</p>}
-        <button className="bouton principal plein" disabled={envoi}>{envoi ? 'Connexion…' : 'Se connecter'}</button>
-      </form>
+        <form className="carte" onSubmit={seConnecter}>
+          <label>Email
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" placeholder="exemple@gmail.com" required />
+          </label>
+          <label>Mot de passe
+            <input type={voir ? 'text' : 'password'} value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} autoComplete="current-password" required />
+          </label>
+          <label className="case">
+            <input type="checkbox" checked={voir} onChange={(e) => setVoir(e.target.checked)} />
+            Afficher le mot de passe
+          </label>
+          {erreur && <p className="erreur marge" role="alert">{erreur}</p>}
+          <button className="bouton jaune plein" disabled={envoi}>{envoi ? 'Connexion…' : 'Se connecter'}</button>
+        </form>
 
-      <p className="aide">Sur vos appareils personnels, inutile d'appuyer sur « Déconnexion » : vous resterez connecté.</p>
-      <p className="pied"><Link to="/connexion">← Espace étudiant</Link></p>
+        <p className="aide centre">Sur vos appareils personnels, inutile de vous déconnecter : vous restez connecté.</p>
+        <p className="centre"><Link to="/connexion" className="bouton lien">Espace étudiant</Link></p>
+      </div>
     </main>
   )
 }

@@ -6,6 +6,8 @@ import { dateHeure, dateISO } from '../../lib/dates'
 import { telechargerCSV } from '../../lib/csv'
 import { lienWhatsApp } from '../../lib/whatsapp'
 import Modale from '../../composants/Modale'
+import Panneau from '../../composants/Panneau'
+import Icone from '../../composants/Icone'
 import ImportEtudiants from './ImportEtudiants'
 import CodesGeneres from './CodesGeneres'
 
@@ -115,7 +117,14 @@ export default function Etudiants() {
 
   return (
     <>
-      <h1>Étudiants</h1>
+      <div className="titre-vue">
+        <div><h1>Étudiants</h1><p className="sous">{dePromo.length} étudiant(s) en {nomPromo(onglet)}</p></div>
+        <div className="outils" style={{ margin: 0 }}>
+          <button className="bouton bleu" onClick={() => setImportOuvert(true)}><Icone nom="importer" />Importer / compléter</button>
+          <button className="bouton jaune" onClick={() => setAjout({ filiere_id: filtreFiliere > 0 ? filtreFiliere : '', nom: '', email: '', whatsapp: '' })}><Icone nom="plus" epais={2.4} />Ajouter</button>
+          <button className="bouton" onClick={exporterListe} disabled={liste.length === 0}><Icone nom="exporter" />Exporter</button>
+        </div>
+      </div>
 
       <div className="onglets">
         {promos.map((p) => (
@@ -125,60 +134,61 @@ export default function Etudiants() {
         ))}
       </div>
 
-      <div className="onglets petits">
-        <button className={filtreFiliere === 0 ? 'actif' : ''} onClick={() => setFiltreFiliere(0)}>Toutes ({dePromo.length})</button>
+      <div className="puces">
+        <button className={filtreFiliere === 0 ? 'actif' : ''} onClick={() => setFiltreFiliere(0)}>Toutes<span className="n">{dePromo.length}</span></button>
         {filieresPromo.map((f) => (
           <button key={f.id} className={filtreFiliere === f.id ? 'actif' : ''} onClick={() => setFiltreFiliere(f.id)}>
-            {f.nom} ({dePromo.filter((e) => e.filiere_id === f.id).length})
+            {f.nom}<span className="n">{dePromo.filter((e) => e.filiere_id === f.id).length}</span>
           </button>
         ))}
         {sansFiliere > 0 && (
-          <button className={filtreFiliere === -1 ? 'actif' : ''} onClick={() => setFiltreFiliere(-1)}>Sans filière ({sansFiliere})</button>
+          <button className={filtreFiliere === -1 ? 'actif' : ''} onClick={() => setFiltreFiliere(-1)}>Sans filière<span className="n">{sansFiliere}</span></button>
         )}
       </div>
 
-      <div className="barre-outils">
-        <button className="bouton principal" onClick={() => setImportOuvert(true)}>Importer / compléter une liste</button>
-        <button className="bouton" onClick={() => setAjout({ filiere_id: filtreFiliere > 0 ? filtreFiliere : '', nom: '', email: '', whatsapp: '' })}>+ Ajouter un étudiant</button>
-        <button className="bouton" onClick={exporterListe} disabled={liste.length === 0}>Exporter la liste</button>
-      </div>
-
-      <div className="barre-outils">
-        <input type="search" placeholder="Rechercher un nom ou un numéro" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
-        <label className="case">
+      <div className="outils">
+        <div className="recherche"><Icone nom="recherche" /><input type="search" placeholder="Rechercher un nom ou un numéro" value={recherche} onChange={(e) => setRecherche(e.target.value)} /></div>
+        <label className="case" style={{ margin: 0 }}>
           <input type="checkbox" checked={voirDesactives} onChange={(e) => setVoirDesactives(e.target.checked)} />
           Afficher les désactivés
         </label>
       </div>
 
-      {erreur && <p className="erreur" role="alert">{erreur}</p>}
-      {message && <p className="succes" role="status">{message}</p>}
+      {erreur && <p className="erreur marge" role="alert">{erreur}</p>}
+      {message && <p className="succes marge" role="status">{message}</p>}
 
-      {liste.length === 0 && (
-        <div className="carte vide">
-          {filtreFiliere > 0 ? `La liste ${nomFiliere(filtreFiliere)} est vide pour l'instant.` : 'Aucun étudiant.'}
-          {' '}Utilisez « Importer / compléter une liste » ou « + Ajouter un étudiant ».
-        </div>
-      )}
-
-      <div className="liste-etudiants">
-        {liste.map((e) => (
-          <button key={e.id} className={`carte etudiant ${e.actif ? '' : 'desactive'}`} onClick={() => setSelection(e)}>
-            <span className="etudiant-nom">{e.nom_tel_que_fourni}</span>
-            <span className="aide">
-              {filtreFiliere === 0 && `${nomFiliere(e.filiere_id)} · `}
-              {e.actif ? '' : '⛔ Désactivé · '}
-              {e.derniere_connexion ? `Vu le ${dateHeure(e.derniere_connexion)}` : 'Jamais connecté'}
-              {!e.whatsapp && ' · sans WhatsApp'}
-            </span>
-          </button>
-        ))}
+      <div className="carte">
+        {liste.length === 0 ? (
+          <div className="vide">
+            <Icone nom="etudiants" />
+            <div>{filtreFiliere > 0 ? `La liste ${nomFiliere(filtreFiliere)} est vide pour l'instant.` : 'Aucun étudiant.'}</div>
+            <p className="sous" style={{ marginTop: 6 }}>Utilisez « Importer / compléter » ou « Ajouter ».</p>
+          </div>
+        ) : (
+          <table className="tableau adaptable cliquable">
+            <thead><tr><th>Nom</th><th>Filière</th><th>WhatsApp</th><th>Email</th><th>Dernière connexion</th></tr></thead>
+            <tbody>
+              {liste.map((e) => (
+                <tr key={e.id} className={e.actif ? '' : 'desactive'} onClick={() => setSelection(e)}>
+                  <td className="nom">{e.nom_tel_que_fourni}</td>
+                  <td>
+                    <span className="pastille jaune">{nomFiliere(e.filiere_id)}</span>{' '}
+                    {!e.actif && <span className="pastille rouge"><Icone nom="interdit" />Désactivé</span>}
+                  </td>
+                  <td className="masquable nowrap">{e.whatsapp || <span className="sous">—</span>}</td>
+                  <td className="masquable">{e.email || <span className="sous">—</span>}</td>
+                  <td><span className="sous">{e.derniere_connexion ? dateHeure(e.derniere_connexion) : 'Jamais connecté'}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
 
       {selection && (
-        <Modale titre={selection.nom_tel_que_fourni} onFermer={() => setSelection(null)}>
+        <Panneau titre={selection.nom_tel_que_fourni} onFermer={() => setSelection(null)}
+          sousTitre={<span className="pastille jaune">{nomFiliere(selection.filiere_id)} · {nomPromo(selection.promotion_id)}</span>}>
           <dl className="fiche">
-            <dt>Promotion</dt><dd>{nomPromo(selection.promotion_id)}</dd>
             <dt>WhatsApp</dt><dd>{selection.whatsapp || '—'}</dd>
             <dt>Email</dt><dd>{selection.email || '—'}</dd>
             <dt>Statut</dt><dd>{selection.actif ? 'Actif' : 'Désactivé'}</dd>
@@ -190,17 +200,17 @@ export default function Etudiants() {
               {optionsFilieres}
             </select>
           </label>
-          <div className="actions-colonne">
+          <div className="colonne-actions">
             {lienWhatsApp(selection.whatsapp, '') &&
-              <a className="bouton whatsapp" href={lienWhatsApp(selection.whatsapp, `Bonjour ${selection.nom_tel_que_fourni},\n`)} target="_blank" rel="noreferrer">Écrire sur WhatsApp</a>}
-            <button className="bouton" onClick={() => action(selection, 'regenerer')}>Nouveau code (code perdu ou volé)</button>
-            <button className="bouton" onClick={() => action(selection, 'deconnecter')}>Déconnecter de tous les appareils</button>
-            <button className={`bouton ${selection.actif ? 'avertissement' : 'principal'}`} onClick={() => basculerActif(selection)}>
-              {selection.actif ? 'Désactiver (sanction, négligence)' : 'Réactiver'}
+              <a className="bouton vert gauche" href={lienWhatsApp(selection.whatsapp, `Bonjour ${selection.nom_tel_que_fourni},\n`)} target="_blank" rel="noreferrer"><Icone nom="message" />Écrire sur WhatsApp</a>}
+            <button className="bouton gauche" onClick={() => action(selection, 'regenerer')}><Icone nom="cle" />Nouveau code (perdu ou volé)</button>
+            <button className="bouton gauche" onClick={() => action(selection, 'deconnecter')}><Icone nom="alimentation" />Déconnecter de tous les appareils</button>
+            <button className={`bouton gauche ${selection.actif ? 'alerte' : 'jaune'}`} onClick={() => basculerActif(selection)}>
+              <Icone nom={selection.actif ? 'interdit' : 'coche'} />{selection.actif ? 'Désactiver (sanction, négligence)' : 'Réactiver'}
             </button>
-            <button className="bouton danger" onClick={() => action(selection, 'supprimer')}>Supprimer définitivement</button>
+            <button className="bouton gauche danger" onClick={() => action(selection, 'supprimer')}><Icone nom="corbeille" />Supprimer définitivement</button>
           </div>
-        </Modale>
+        </Panneau>
       )}
 
       {ajout && (
@@ -221,8 +231,8 @@ export default function Etudiants() {
             <label>Email
               <input type="email" value={ajout.email} onChange={(e) => setAjout({ ...ajout, email: e.target.value })} />
             </label>
-            {erreur && <p className="erreur">{erreur}</p>}
-            <button className="bouton principal plein">Ajouter et générer le code</button>
+            {erreur && <p className="erreur marge">{erreur}</p>}
+            <button className="bouton jaune plein">Ajouter et générer le code</button>
           </form>
         </Modale>
       )}

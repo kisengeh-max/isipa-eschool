@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Icone from './Icone'
 
 // Propose l'installation de l'application (Android / Windows) ou explique la marche à suivre (iPhone)
 export default function Installer() {
@@ -20,19 +21,18 @@ export default function Installer() {
   }, [])
 
   if (installee) return null
-
   if (invite) {
     return (
-      <button className="bouton secondaire plein" onClick={async () => { invite.prompt(); await invite.userChoice; setInvite(null) }}>
-        📲 Installer l'application
+      <button className="bouton fantome plein" onClick={async () => { invite.prompt(); await invite.userChoice; setInvite(null) }}>
+        <Icone nom="installer" /> Installer l'application
       </button>
     )
   }
   if (iPhone) {
     return (
-      <p className="aide">
-        📲 iPhone : dans Safari, touchez <strong>Partager</strong> puis <strong>Sur l'écran d'accueil</strong>.
-        Indispensable pour garder vos données hors ligne.
+      <p className="aide centre" style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center' }}>
+        <Icone nom="partager" taille={18} />
+        <span>iPhone : touchez <strong>Partager</strong> puis <strong>Sur l'écran d'accueil</strong>.</span>
       </p>
     )
   }

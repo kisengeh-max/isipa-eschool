@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { NOM_APP, INITIALES_APP } from '../../config'
+import { NOM_COURT, LOGO } from '../../config'
 import { supabase, appelerFonction } from '../../lib/supabase'
 import { formaterSaisieCode, codeValide } from '../../lib/codes'
 import { idAppareil, demanderStockagePersistant } from '../../lib/horsligne'
 import { ecrireRole } from '../../lib/session'
 import Installer from '../../composants/Installer'
+import IndicateurHorsLigne from '../../composants/IndicateurHorsLigne'
+import BoutonTheme from '../../composants/BoutonTheme'
 
 export default function ConnexionEtudiant() {
   const navigate = useNavigate()
@@ -26,10 +28,7 @@ export default function ConnexionEtudiant() {
     const { data, erreur: err } = await appelerFonction('connexion', { nom, code, appareil: idAppareil() })
     if (err) { setEnvoi(false); return setErreur(err) }
 
-    const { error } = await supabase.auth.setSession({
-      access_token: data.access_token,
-      refresh_token: data.refresh_token,
-    })
+    const { error } = await supabase.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token })
     setEnvoi(false)
     if (error) return setErreur('Connexion impossible. Réessayez.')
     ecrireRole('etudiant')
@@ -38,44 +37,37 @@ export default function ConnexionEtudiant() {
   }
 
   return (
-    <main className="page etroite">
-      <header className="marque">
-        <div className="logo">{INITIALES_APP}</div>
-        <h1>{NOM_APP}</h1>
-        <p className="sous-titre">Espace étudiant</p>
-      </header>
+    <main className="page-etroite">
+      <div className="coin-haut" style={{ display: 'flex', gap: 8 }}>
+        <IndicateurHorsLigne />
+        <BoutonTheme />
+      </div>
+      <div className="connexion-ecran cascade">
+        <img className="blason" src={LOGO} alt="Blason ISIPA-IDIOFA" />
+        <div>
+          <h1 className="titre-app"><span>{NOM_COURT}</span></h1>
+          <p className="sous centre" style={{ marginTop: 8 }}>Espace étudiant</p>
+        </div>
 
-      {message && <div className="carte alerte">{message}</div>}
+        {message && <div className="avertissement">{message}</div>}
 
-      <form className="carte" onSubmit={seConnecter} noValidate>
-        <label>
-          Nom complet
-          <input
-            type="text" value={nom} onChange={(e) => setNom(e.target.value)}
-            autoComplete="name" autoCapitalize="characters" placeholder="Ex. MUKENDI KABONGO Jean"
-          />
-          <span className="aide">Tel qu'il figure sur la liste. L'ordre des mots et les accents n'ont pas d'importance.</span>
-        </label>
-        <label>
-          Code d'accès
-          <input
-            type="text" value={code} onChange={(e) => setCode(formaterSaisieCode(e.target.value))}
-            autoComplete="off" autoCapitalize="characters" spellCheck="false"
-            placeholder="AB-1234" className="champ-code" inputMode="text" maxLength={7}
-          />
-          <span className="aide">Reçu du chef de section. Code perdu ? Demandez-en un nouveau.</span>
-        </label>
-        {erreur && <p className="erreur" role="alert">{erreur}</p>}
-        <button className="bouton principal plein" disabled={envoi}>
-          {envoi ? 'Connexion…' : 'Se connecter'}
-        </button>
-      </form>
+        <form className="carte" onSubmit={seConnecter} noValidate>
+          <label>Nom complet
+            <input type="text" value={nom} onChange={(e) => setNom(e.target.value)} autoComplete="name"
+              autoCapitalize="characters" placeholder="Ex. MUKENDI KABONGO Jean" />
+          </label>
+          <label>Code d'accès
+            <input type="text" value={code} onChange={(e) => setCode(formaterSaisieCode(e.target.value))}
+              autoComplete="off" autoCapitalize="characters" spellCheck="false" placeholder="AB-1234"
+              className="champ-code" maxLength={7} />
+          </label>
+          {erreur && <p className="erreur marge" role="alert">{erreur}</p>}
+          <button className="bouton jaune plein" disabled={envoi}>{envoi ? 'Connexion…' : 'Se connecter'}</button>
+        </form>
 
-      <Installer />
-
-      <p className="pied">
-        <Link to="/chef/connexion">Espace chef de section</Link>
-      </p>
+        <Installer />
+        <p className="centre"><Link to="/chef/connexion" className="bouton lien">Espace chef de section</Link></p>
+      </div>
     </main>
   )
 }

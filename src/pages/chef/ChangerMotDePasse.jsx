@@ -35,10 +35,10 @@ export default function ChangerMotDePasse({ obligatoire = false, onTermine }) {
   }
 
   return (
-    <form className="carte" onSubmit={enregistrer}>
-      <h2>{obligatoire ? 'Choisissez votre mot de passe personnel' : 'Changer mon mot de passe'}</h2>
+    <form className="carte pad" onSubmit={enregistrer}>
+      <h2 style={{ marginTop: 0 }}>{obligatoire ? 'Choisissez votre mot de passe personnel' : 'Changer mon mot de passe'}</h2>
       {obligatoire && (
-        <p className="aide">
+        <p className="aide marge">
           Vous vous êtes connecté avec un mot de passe <strong>provisoire</strong>. Choisissez maintenant votre propre
           mot de passe : vous serez la seule personne à le connaître.
         </p>
@@ -54,9 +54,9 @@ export default function ChangerMotDePasse({ obligatoire = false, onTermine }) {
         <input type="checkbox" checked={voir} onChange={(e) => setVoir(e.target.checked)} />
         Afficher le mot de passe
       </label>
-      {erreur && <p className="erreur" role="alert">{erreur}</p>}
-      {succes && <p className="succes" role="status">{succes}</p>}
-      <button className="bouton principal plein" disabled={envoi}>{envoi ? 'Enregistrement…' : 'Enregistrer'}</button>
+      {erreur && <p className="erreur marge" role="alert">{erreur}</p>}
+      {succes && <p className="succes marge" role="status">{succes}</p>}
+      <button className="bouton jaune plein" disabled={envoi}>{envoi ? 'Enregistrement…' : 'Enregistrer'}</button>
     </form>
   )
 }

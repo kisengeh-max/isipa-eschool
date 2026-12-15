@@ -3,7 +3,11 @@ import ReactDOM from 'react-dom/client'
 import { HashRouter } from 'react-router-dom'
 import { registerSW } from 'virtual:pwa-register'
 import App from './App'
+import { appliquerTheme, lireTheme } from './lib/theme'
 import './styles.css'
+
+// Thème clair par défaut (ou le choix mémorisé sur l'appareil), appliqué avant le premier affichage
+appliquerTheme(lireTheme())
 
 // Mise à jour automatique : dès qu'une nouvelle version est publiée, l'application la charge
 // (vérification au démarrage, toutes les 30 minutes et à chaque retour sur l'application)
