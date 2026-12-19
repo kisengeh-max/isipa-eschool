@@ -1,4 +1,7 @@
-# Empêche la mise en pause du projet Supabase gratuit
+# Empêche la mise en pause du projet Supabase gratuit (même pendant les vacances)
+#  1. Chaque jour : une vraie écriture dans la base (fonction isipa.reveil)
+#  2. Se réactive lui-même : GitHub ne l'arrête pas après 60 jours sans activité
+#  3. En cas d'échec, GitHub envoie un email au propriétaire du dépôt
 name: Réveil Supabase
 
 on:
@@ -6,16 +9,33 @@ on:
     - cron: '17 6 * * *'
   workflow_dispatch:
 
+permissions:
+  actions: write
+
 jobs:
   reveil:
     runs-on: ubuntu-latest
     steps:
-      - name: Requête légère vers la base
+      - name: Écriture dans la base (réveil)
         env:
           URL: ${{ secrets.VITE_SUPABASE_URL }}
           CLE: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         run: |
-          code=$(curl -s -o /dev/null -w "%{http_code}" "$URL/rest/v1/promotions?select=id&limit=1" \
-            -H "apikey: $CLE" -H "Authorization: Bearer $CLE")
-          echo "Réponse Supabase : $code"
-          test "$code" -lt 500
+          for essai in 1 2 3; do
+            code=$(curl -s -o reponse.txt -w "%{http_code}" -X POST "$URL/rest/v1/rpc/reveil" \
+              -H "apikey: $CLE" -H "Authorization: Bearer $CLE" \
+              -H "Content-Type: application/json" -H "Content-Profile: isipa" -d '{}')
+            echo "Essai $essai : réponse Supabase $code $(cat reponse.txt)"
+            if [ "$code" = "200" ]; then exit 0; fi
+            sleep 60
+          done
+          echo "::error::Supabase ne répond pas. Ouvrez https://supabase.com/dashboard : si le projet est en pause, cliquez sur « Restore »."
+          exit 1
+
+      - name: Garder ce réveil actif (contre l'arrêt automatique après 60 jours)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X PUT "repos/${{ github.repository }}/actions/workflows/reveil-supabase.yml/enable" \
+            && echo "Réveil réactivé" || echo "Réactivation non nécessaire"
