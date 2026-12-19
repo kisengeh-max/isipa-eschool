@@ -5,6 +5,7 @@ import { chargerPromotions, chargerEtudiants, chargerFilieres } from './donnees'
 import { dateISO, dateLongue, heureCourte, moment } from '../../lib/dates'
 import Icone from '../../composants/Icone'
 import { couleurPromo } from '../../lib/promotions'
+import { nombreNonLusChef } from '../../lib/messagerie'
 
 export default function TableauDeBord() {
   const navigate = useNavigate()
@@ -14,6 +15,7 @@ export default function TableauDeBord() {
   const [cours, setCours] = useState([])
   const [clics, setClics] = useState({})
   const [erreur, setErreur] = useState('')
+  const [raccourcis, setRaccourcis] = useState(null)
   const aujourdhui = dateISO()
   const maintenant = new Date()
 
@@ -37,6 +39,25 @@ export default function TableauDeBord() {
     })()
   }, [aujourdhui])
 
+  // V2 / V3 : messages non lus et replays (n'empêche pas le reste de s'afficher en cas d'échec)
+  useEffect(() => {
+    (async () => {
+      try {
+        const [nonLus, { data: r }] = await Promise.all([
+          nombreNonLusChef(),
+          supabase.from('replays').select('expire_le, prolonge_jusqu, masque'),
+        ])
+        const maintenant = Date.now()
+        const fin = (x) => Date.parse(x.prolonge_jusqu && x.prolonge_jusqu > x.expire_le ? x.prolonge_jusqu : x.expire_le)
+        setRaccourcis({
+          nonLus,
+          visibles: (r ?? []).filter((x) => !x.masque && fin(x) >= maintenant).length,
+          aEffacer: (r ?? []).filter((x) => fin(x) < maintenant).length,
+        })
+      } catch { /* mise à jour SQL V2 pas encore faite, ou hors ligne */ }
+    })()
+  }, [])
+
   const stats = (id) => {
     const liste = etudiants.filter((e) => e.promotion_id === id)
     return {
@@ -56,6 +77,23 @@ export default function TableauDeBord() {
         </div>
       </div>
       {erreur && <p className="erreur marge">{erreur}</p>}
+
+      {raccourcis && (
+        <div className="raccourcis cascade">
+          <button className="carte raccourci" onClick={() => navigate('/chef/messages')}>
+            <span className="r-icone bleu"><Icone nom="bulle" /></span>
+            <span><strong>{raccourcis.nonLus}</strong><small>message{raccourcis.nonLus > 1 ? 's' : ''} non lu{raccourcis.nonLus > 1 ? 's' : ''}</small></span>
+          </button>
+          <button className="carte raccourci" onClick={() => navigate('/chef/replays?onglet=liste')}>
+            <span className="r-icone or"><Icone nom="casque" /></span>
+            <span><strong>{raccourcis.visibles}</strong><small>replay{raccourcis.visibles > 1 ? 's' : ''} visible{raccourcis.visibles > 1 ? 's' : ''}</small></span>
+          </button>
+          <button className="carte raccourci" onClick={() => navigate('/chef/replays')}>
+            <span className="r-icone rouge"><Icone nom="micro" /></span>
+            <span><strong>Enregistrer</strong><small>{raccourcis.aEffacer ? `${raccourcis.aEffacer} à effacer du Drive` : 'un cours en salle'}</small></span>
+          </button>
+        </div>
+      )}
 
       <div className="grille cascade">
         {promos.map((p) => {
@@ -123,7 +161,7 @@ export default function TableauDeBord() {
           )
         })}
       </div>
-      {cours.length > 0 && <p className="aide" style={{ marginTop: 6 }}>« Ont rejoint » = étudiants ayant appuyé sur « Rejoindre le cours ». Le suivi complet des présences arrive en V3.</p>}
+      {cours.length > 0 && <p className="aide" style={{ marginTop: 6 }}>« Ont rejoint » = étudiants ayant appuyé sur « Rejoindre le cours ». </p>}
     </>
   )
 }

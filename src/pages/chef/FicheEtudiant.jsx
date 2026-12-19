@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { supabase, appelerFonction } from '../../lib/supabase'
 import { dateHeure } from '../../lib/dates'
 import { stylePromo } from '../../lib/promotions'
@@ -25,6 +26,7 @@ const DUREES = [
  * le bloquer pour une durée choisie (sanction), le déconnecter ou le supprimer.
  */
 export default function FicheEtudiant({ etudiant: e, promos, filieres, onFermer, onChange, onNouveauCode }) {
+  const navigate = useNavigate()
   const [form, setForm] = useState({
     nom: e.nom_tel_que_fourni, whatsapp: e.whatsapp ?? '', email: e.email ?? '', filiere_id: e.filiere_id ?? '',
   })
@@ -234,6 +236,7 @@ export default function FicheEtudiant({ etudiant: e, promos, filieres, onFermer,
       {/* --- Autres actions --- */}
       <h2>Autres actions</h2>
       <div className="colonne-actions">
+        <button className="bouton gauche bleu" onClick={() => { onFermer(); navigate(`/chef/messages?etudiant=${e.id}`) }}><Icone nom="bulle" />Message dans l'application</button>
         {lienWhatsApp(e.whatsapp, '') && <a className="bouton gauche" href={lienWhatsApp(e.whatsapp, `Bonjour ${e.nom_tel_que_fourni},\n`)} target="_blank" rel="noreferrer"><Icone nom="message" />Écrire sur WhatsApp</a>}
         <button className="bouton gauche" onClick={deconnecter}><Icone nom="alimentation" />Déconnecter de tous les appareils</button>
         <button className="bouton gauche danger" onClick={supprimer}><Icone nom="corbeille" />Supprimer définitivement</button>

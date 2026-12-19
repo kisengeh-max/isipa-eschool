@@ -34,6 +34,8 @@ export default defineConfig(({ mode }) => {
           skipWaiting: true,
           clientsClaim: true,
           cleanupOutdatedCaches: true,
+          // V3 : réception des notifications (public/sw-push.js)
+          importScripts: ['sw-push.js'],
           globPatterns: ['**/*.{js,css,html,png,svg,ico,webmanifest}'],
           // Outils réservés au chef de section (lecture Excel / PDF) : non préchargés sur les téléphones des étudiants
           globIgnores: ['**/xlsx-*.js', '**/pdf-*.js', '**/pdf.worker*']

@@ -27,12 +27,16 @@ export async function viderCache(cles) {
   for (const c of cles) { try { await del(c) } catch { /* ignoré */ } }
 }
 
-/** Ajoute une action à envoyer plus tard ({ table, ligne }) */
-export async function mettreEnFile(action) {
-  const file = (await lireFile())
-  file.push(action)
-  try { await set(FILE, file) } catch { /* ignoré */ }
-  envoyerFile()
+/** Ajoute une action à envoyer plus tard ({ table, ligne, remplacer? }) */
+let ajouts = Promise.resolve()
+export function mettreEnFile(action) {
+  // les ajouts sont faits l'un après l'autre (deux ajouts simultanés ne s'effacent pas)
+  ajouts = ajouts.then(async () => {
+    const file = await lireFile()
+    file.push(action)
+    try { await set(FILE, file) } catch { /* ignoré */ }
+  })
+  return ajouts.then(() => { envoyerFile() })
 }
 
 async function lireFile() {
@@ -45,18 +49,25 @@ let envoiEnCours = false
 export async function envoyerFile() {
   if (envoiEnCours || !navigator.onLine) return
   envoiEnCours = true
+  let relancer = false
   try {
     const file = await lireFile()
     const restantes = []
     for (const action of file) {
+      // remplacer = true : la ligne est mise à jour si elle existe déjà (ex. fin d'un enregistrement)
       const { error } = await supabase.from(action.table)
-        .upsert(action.ligne, { onConflict: 'id', ignoreDuplicates: true })
+        .upsert(action.ligne, { onConflict: 'id', ignoreDuplicates: !action.remplacer })
       // erreur réseau : on garde ; refus définitif (droits) : on abandonne l'action
       if (error && (!navigator.onLine || /fetch|network/i.test(error.message))) restantes.push(action)
     }
-    await set(FILE, restantes)
+    // les actions ajoutées PENDANT l'envoi sont gardées (elles sont à la fin de la file)
+    const maintenant = await lireFile()
+    const nouvelles = maintenant.slice(file.length)
+    await set(FILE, [...restantes, ...nouvelles])
+    relancer = nouvelles.length > 0
   } catch { /* on réessaiera */ } finally {
     envoiEnCours = false
+    if (relancer) setTimeout(envoyerFile, 300)
   }
 }
 

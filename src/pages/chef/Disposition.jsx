@@ -8,12 +8,19 @@ import IndicateurHorsLigne from '../../composants/IndicateurHorsLigne'
 import BoutonTheme from '../../composants/BoutonTheme'
 import Modale from '../../composants/Modale'
 import ChangerMotDePasse from './ChangerMotDePasse'
+import { nombreNonLusChef, ecouterTempsReel } from '../../lib/messagerie'
+import { verifierNotifications, desactiverNotifications } from '../../lib/notifications'
+import * as E from '../../lib/enregistreur'
+import { notifier } from '../../composants/Dialogues'
 
+// mobile : affiché dans la barre du bas (sinon dans « Plus »)
 const MENU = [
-  { to: '/chef/tableau', nom: 'Tableau de bord', court: 'Accueil', icone: 'tableau' },
-  { to: '/chef/etudiants', nom: 'Étudiants', court: 'Étudiants', icone: 'etudiants' },
-  { to: '/chef/horaires', nom: 'Horaires', court: 'Horaires', icone: 'calendrier' },
-  { to: '/chef/promotions', nom: 'Promotions', court: 'Promotions', icone: 'promotion' },
+  { to: '/chef/tableau', nom: 'Tableau de bord', court: 'Accueil', icone: 'tableau', mobile: true },
+  { to: '/chef/etudiants', nom: 'Étudiants', court: 'Étudiants', icone: 'etudiants', mobile: true },
+  { to: '/chef/horaires', nom: 'Horaires', court: 'Horaires', icone: 'calendrier', mobile: true },
+  { to: '/chef/messages', nom: 'Messages', court: 'Messages', icone: 'bulle', mobile: true, badge: true },
+  { to: '/chef/replays', nom: 'Replays', court: 'Replays', icone: 'casque', mobile: false },
+  { to: '/chef/promotions', nom: 'Promotions', court: 'Promotions', icone: 'promotion', mobile: false },
 ]
 
 // Cadre commun des pages du chef de section + contrôle d'accès
@@ -25,6 +32,8 @@ export default function DispositionChef() {
   const [principal, setPrincipal] = useState(false)
   const [email, setEmail] = useState('')
   const [plusOuvert, setPlusOuvert] = useState(false)
+  const [nonLus, setNonLus] = useState(0)
+  const [rec, setRec] = useState(E.lireEtat())
 
   useEffect(() => {
     (async () => {
@@ -45,7 +54,23 @@ export default function DispositionChef() {
 
   useEffect(() => { setPlusOuvert(false) }, [pathname])
 
+  // Messages non lus (badge) : temps réel + vérification chaque minute
+  useEffect(() => {
+    if (!pret) return
+    const compter = () => { if (navigator.onLine) nombreNonLusChef().then(setNonLus).catch(() => {}) }
+    compter()
+    verifierNotifications()
+    const arret = ecouterTempsReel(() => setTimeout(compter, 600))
+    const t = setInterval(() => { if (document.visibilityState === 'visible') compter() }, 60_000)
+    return () => { arret(); clearInterval(t) }
+  }, [pret, pathname])
+
+  // Enregistrement en cours : pastille « REC » visible sur toutes les pages
+  useEffect(() => E.abonner(setRec), [])
+
   async function deconnecter() {
+    if (E.enCours()) return notifier("Arrêtez d'abord l'enregistrement en cours (page Replays).", 'erreur')
+    await desactiverNotifications()
     ecrireRole(null)
     try { await supabase.auth.signOut({ scope: 'local' }) } catch { /* hors ligne */ }
     navigate('/chef/connexion', { replace: true })
@@ -78,7 +103,9 @@ export default function DispositionChef() {
           <div><strong>{NOM_COURT}</strong><small>Chef de section{principal ? ' principal' : ''}</small></div>
         </div>
         {MENU.map((m) => (
-          <NavLink key={m.to} to={m.to} className={({ isActive }) => `lien-menu ${isActive || pathname.startsWith(m.to) ? 'active' : ''}`}><Icone nom={m.icone} />{m.nom}</NavLink>
+          <NavLink key={m.to} to={m.to} className={({ isActive }) => `lien-menu ${isActive || pathname.startsWith(m.to) ? 'active' : ''}`}>
+            <Icone nom={m.icone} />{m.nom}{m.badge && nonLus > 0 && <b className="badge-menu">{nonLus > 99 ? '99+' : nonLus}</b>}
+          </NavLink>
         ))}
         {principal && <NavLink to="/chef/chefs" className="lien-menu"><Icone nom="bouclier" />Chefs de section</NavLink>}
         <div className="bas">
@@ -105,20 +132,29 @@ export default function DispositionChef() {
 
       {/* ---------- Navigation du bas (téléphone) ---------- */}
       <nav className="nav-bas">
-        {MENU.map((m) => (
+        {MENU.filter((m) => m.mobile).map((m) => (
           <button key={m.to} className={pathname.startsWith(m.to) ? 'actif' : ''} onClick={() => navigate(m.to)}>
-            <Icone nom={m.icone} />{m.court}
+            <span className="avec-badge"><Icone nom={m.icone} />{m.badge && nonLus > 0 && <b className="badge">{nonLus > 99 ? '99+' : nonLus}</b>}</span>{m.court}
           </button>
         ))}
-        <button className={plusOuvert || pathname.startsWith('/chef/compte') || pathname.startsWith('/chef/chefs') ? 'actif' : ''} onClick={() => setPlusOuvert(true)}>
+        <button className={plusOuvert || MENU.some((m) => !m.mobile && pathname.startsWith(m.to)) || pathname.startsWith('/chef/compte') || pathname.startsWith('/chef/chefs') ? 'actif' : ''} onClick={() => setPlusOuvert(true)}>
           <Icone nom="points" />Plus
         </button>
       </nav>
+
+      {(rec.statut === 'enregistre' || rec.statut === 'finalisation') && !pathname.startsWith('/chef/replays') && (
+        <button className="pilule-rec" onClick={() => navigate('/chef/replays')} aria-label="Enregistrement en cours">
+          <span className="rec-point" />REC {E.formatTemps(rec.secondesTotal)}
+        </button>
+      )}
 
       {plusOuvert && (
         <Modale titre="Plus" onFermer={() => setPlusOuvert(false)}>
           <div className="colonne-actions">
             <div className="qui-chef" style={{ padding: '0 0 8px' }}><span className="avatar">{initiales}</span><div><strong>{email}</strong><small>Chef de section{principal ? ' principal' : ''}</small></div></div>
+            {MENU.filter((m) => !m.mobile).map((m) => (
+              <button key={m.to} className="bouton gauche" onClick={() => navigate(m.to)}><Icone nom={m.icone} />{m.nom}</button>
+            ))}
             {principal && <button className="bouton gauche" onClick={() => navigate('/chef/chefs')}><Icone nom="bouclier" />Chefs de section</button>}
             <button className="bouton gauche" onClick={() => navigate('/chef/compte')}><Icone nom="compte" />Mon compte</button>
             <BoutonTheme avecTexte className="bouton gauche" />

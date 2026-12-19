@@ -2,7 +2,9 @@
 //  - étudiants : nouveau code, déconnexion, suppression
 //  - chefs de section (V1.3) : lister, ajouter, nouveau mot de passe provisoire, retirer
 //  - V1.6 : lire les codes en attente d'envoi, supprimer une promotion ou une filière (avec les comptes)
+//  - V2 / V3 : replays (Google Drive) et notifications, ouvertes aussi aux étudiants (voir _shared/espace.ts)
 // (les actions « chef_* » sont regroupées ici pour ne pas modifier le fichier de déploiement)
+import { ACTIONS_ESPACE, actionsEspace } from "../_shared/espace.ts";
 import {
   CORS, reponse, erreur, verifierChef, nouveauCodeUnique, motDePasseInterne, afficherCode,
   motDePasseProvisoire, chiffrerCode, dechiffrerCode, supprimerComptes,
@@ -87,12 +89,15 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return erreur("Méthode non autorisée.", 405);
 
+  let corps: Record<string, string>;
+  try { corps = await req.json(); } catch { return erreur("Requête invalide."); }
+
+  // V2 / V3 : actions accessibles aux chefs et aux étudiants connectés (contrôle dans espace.ts)
+  if (ACTIONS_ESPACE.has(corps.action ?? "")) return actionsEspace(req, corps);
+
   const chef = await verifierChef(req);
   if (!chef.ok) return chef.rep;
   const admin = chef.admin;
-
-  let corps: Record<string, string>;
-  try { corps = await req.json(); } catch { return erreur("Requête invalide."); }
 
   if ((corps.action ?? "").startsWith("chef_")) return actionsChefs(admin, chef.userId, corps);
 

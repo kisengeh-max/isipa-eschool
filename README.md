@@ -1,8 +1,8 @@
 # ISIPA E-SCHOOL
 
 Application web installable (PWA) d'appui aux cours en ligne de l'ISIPA Idiofa.
-Elle relie chaque **promotion** à son cours Google Meet, conserve un **replay audio** des cours,
-permet le **suivi des présences**, une **messagerie interne** et un **mode examen**.
+Elle relie chaque **promotion** à son cours Google Meet, conserve un **replay audio** des cours (6 jours),
+offre une **messagerie interne** façon WhatsApp avec notifications, et bientôt un **mode examen**.
 
 > Contexte prioritaire : connexion Internet faible ou absente (RDC).
 > Toute fonctionnalité doit être pensée **hors ligne d'abord** et **légère en données**.
@@ -79,20 +79,22 @@ et notée dans le [journal des décisions](#16-journal-des-décisions).
 - [x] Désactivation / réactivation d'un étudiant
 - [x] Déploiement automatique sur GitHub Pages
 
-### V2 — Replay + identité visuelle
-- [ ] Logo, couleurs, design final
-- [ ] Enregistrement audio compressé depuis le PC de la salle
-- [ ] Sauvegarde locale chaque minute, assemblage en fichiers d'environ 1 h
-- [ ] Envoi vers Google Drive (reprenable en cas de coupure)
-- [ ] Liste des replays par promotion, écoute en ligne
-- [ ] Téléchargement pour écoute hors ligne (« Mes cours téléchargés »)
-- [ ] Suppression automatique après 5 jours, prolongation par le chef de section
-
-### V3 — Suivi et communication
-- [ ] Messagerie : individuelle / par promotion / tous
-- [ ] Notifications sur le téléphone + secours par lien WhatsApp
-- [ ] Codes de présence annoncés pendant le cours
-- [ ] Tableau de bord : présents, absents (comparés à la liste de promotion), taux de présence par étudiant
+### V2 + V3 — Replays et messagerie — ✅ codées le 18/12/2026, à tester (voir `docs/INSTALLATION-V2.md`)
+- [x] Logo, couleurs, design final (fait en V1.5)
+- [x] Enregistrement sur le PC de la salle (Chrome) : micro + son de Meet mélangés, Opus mono 16 kbps (~7 Mo/h)
+- [x] Écriture directe dans le dossier **E-SCHOOL** du PC chaque minute, un fichier par heure, durée inscrite dans chaque fichier
+- [x] Fenêtre flottante au-dessus de Meet (REC, chrono, niveaux, signets, arrêt), pastille REC dans l'application, écran maintenu allumé
+- [x] Signets (« Marquer ce moment »), alertes (silence 2 min, partage Meet coupé), reprise après coupure de courant, 2 PC possibles
+- [x] Dépôt **manuel** des fichiers sur le Google Drive de l'institut (isipa.eschool@gmail.com) ; l'application les trouve seule
+- [x] Replays par promotion : écoute en ligne (directement depuis Drive), vitesse ×0,75 à ×2, reprise, signets, commandes écran verrouillé
+- [x] Téléchargement pour écoute hors ligne (« Mes cours téléchargés », place utilisée)
+- [x] Visibles **6 jours**, prolongation / masquage par le chef, liste « À effacer du Drive », fichiers à classer
+- [x] Messagerie façon WhatsApp : privée chef <-> étudiant (l'étudiant peut répondre), annonces par promotion / à tous
+- [x] Coches : horloge (en attente), 1 coche, 2 coches grises (reçu), 2 coches bleues (lu) ; « Lu par x / y » pour les annonces
+- [x] Envoi hors ligne (part au retour du réseau), temps réel, notifications sur le téléphone (Web Push gratuit), secours WhatsApp
+- [x] Réveil Supabase renforcé (vraie écriture quotidienne, réactivation automatique, email en cas d'échec)
+- [ ] ~~Codes de présence~~ : retirés pour le moment (décision du 18/12/2026)
+- [ ] Tableau de bord des présences (à rediscuter)
 
 ### V4 — Mode examen
 - [ ] Création d'un examen, durée, promotion concernée
@@ -111,7 +113,8 @@ et notée dans le [journal des décisions](#16-journal-des-décisions).
 | Application | PWA — Vite + React + `vite-plugin-pwa` | Installable, fonctionne hors ligne |
 | Hébergement | GitHub Pages | Gratuit, HTTPS ; dépôt public (voir §15) |
 | Base de données / comptes | Supabase (Postgres + Auth + Edge Functions + Realtime) | Offre gratuite |
-| Stockage audio | Google Drive (compte de l'institut) | V2 |
+| Stockage audio | Google Drive (isipa.eschool@gmail.com), dépôt manuel, lecture par clé Google (API Drive) | V2 |
+| Notifications | Web Push (normes VAPID / RFC 8291), clés créées automatiquement | V3 |
 | Visioconférence | Google Meet, 1 lien permanent par promotion | Lien stocké en base |
 | Tâches planifiées | GitHub Actions | Réveil Supabase, purge Drive (V2) |
 | APK / Windows | PWABuilder (optionnel) | N'apporte **aucun droit supplémentaire** par rapport au web |
@@ -192,14 +195,25 @@ tentatives        nom_cle, appareil, ip, reussie, horodatage   (limitation des e
 ```
 La comparaison des noms se fait au moment de la connexion (pas de colonne « nom normalisé »).
 
+### V2 + V3 (fichier `supabase/migrations/20261218010000_v2_v3.sql`)
+```
+reglages           cle, valeur                     (lien du dossier Drive, clé Google, dernière lecture)
+reglages_prives    cle, valeur                     (clés des notifications — serveur uniquement)
+enregistrements    id, promotion_id, horaire_id, titre, enseignant, debut, fin, parties (json)
+signets            id, enregistrement_id, partie, seconde, libelle
+replays            id, drive_id, nom_fichier, promotion_id, enregistrement_id, partie, titre, date_cours,
+                   taille, duree, ajoute_le, expire_le (+6 j), prolonge_jusqu, masque
+messages           id, cible (etudiant|promotion|tous), etudiant_id, promotion_id, de_etudiant, auteur,
+                   contenu, envoye_le, distribue_le, lu_le, notifie_le
+messages_lus       message_id, etudiant_id, lu_le  (lecture des annonces)
+abonnements_push   endpoint, p256dh, auth, auth_user_id, etudiant_id, est_chef
+reveils            horodatage                       (réveil quotidien)
+```
+Nom des fichiers enregistrés : `Promo-II_2026-12-18_08h00_Comptabilite_p1_ab12cd34.webm`
+(promotion, date, heure, cours, partie, début de l'identifiant de l'enregistrement : sert à retrouver la promotion et les signets).
+
 ### Ajouts prévus
 ```
-V2  replays            id, promotion_id, horaire_id, partie, duree, taille, drive_file_id,
-                       expire_le, prolonge
-V3  messages           id, auteur, cible_type (etudiant|promotion|tous), cible_id, contenu, envoye_le
-    messages_lus       message_id, etudiant_id, lu_le
-    codes_presence     id, horaire_id, code, valide_de, valide_jusqu
-    presences          id, etudiant_id, code_presence_id, horodatage
 V4  examens            id, promotion_id, titre, duree_minutes, code_deverrouillage_hache, contenu_chiffre
     copies             id, examen_id, etudiant_id, reponses, debut, fin, envoye_le
     sorties_examen     id, copie_id, debut, duree_secondes, type
@@ -232,7 +246,7 @@ Principes valables pour toutes les livraisons :
 | Sauvegarde locale | toutes les **minutes** (perte maximale : 1 minute) |
 | Fichiers publiés | morceaux d'environ **1 heure** (`Promo1_2026-12-14_partie2.webm`) |
 | Envoi Drive | upload **reprenable**, nouvel essai automatique |
-| Conservation | **5 jours**, puis suppression automatique (GitHub Action quotidienne) sauf prolongation |
+| Conservation | **6 jours** visibles dans l'application, puis liste « À effacer du Drive » (suppression manuelle) sauf prolongation |
 | Appareil | PC de la salle avec **Chrome** (Meet dans un onglet, enregistrement dans l'application) |
 
 À tester dès le début de la V2 : lecture sur iPhone (Safari). Changer de format si nécessaire.
@@ -290,11 +304,15 @@ isipa-idiofa/
 │   │   ├── horsligne.js           cache IndexedDB + file d'attente
 │   │   ├── codes.js · noms.js     format des codes, comparaison des noms
 │   │   ├── whatsapp.js            liens WhatsApp préremplis (+243)
-│   │   └── dates.js · csv.js · session.js
+│   │   ├── dates.js · csv.js · session.js
+│   │   ├── enregistreur.js · webmDuree.js · dossierPC.js · fenetreFlottante.js   (V2, salle)
+│   │   ├── replays.js                                                             (V2, étudiants)
+│   │   └── messagerie.js · notifications.js                                       (V3)
 │   └── pages/
-│       ├── etudiant/              Connexion, Espace (horaires + Rejoindre)
+│       ├── etudiant/              Connexion, Espace (horaires + Rejoindre), Replays, Messages
 │       └── chef/                  Connexion (2 étapes), TableauDeBord, Etudiants,
-│                                  ImportEtudiants, CodesGeneres, Horaires, Promotions
+│                                  ImportEtudiants, CodesGeneres, Horaires, Promotions,
+│                                  Replays (enregistrer / liste / réglages Drive), Messages
 ├── supabase/
 │   ├── config.toml
 │   ├── migrations/20261213000000_v1_socle.sql
@@ -302,7 +320,8 @@ isipa-idiofa/
 │       ├── _shared/outils.ts      codes, empreintes, noms, contrôle chef
 │       ├── connexion/             nom + code → session (une seule active)
 │       ├── import-etudiants/      import + génération des codes
-│       └── gerer-etudiant/        nouveau code, déconnexion, suppression
+│       └── gerer-etudiant/        nouveau code, déconnexion, suppression + replays et notifications (V2/V3)
+│                                  (code dans _shared/espace.ts et _shared/push.ts)
 └── .github/workflows/             deploiement · fonctions-supabase · reveil-supabase
 ```
 
@@ -325,13 +344,13 @@ Développement local (facultatif) : `npm install`, copier `.env.example` en `.en
 |---|---|
 | `deploiement.yml` | Construit et publie l'application à chaque envoi sur `main` |
 | `fonctions-supabase.yml` | Déploie les fonctions serveur quand `supabase/functions/` change |
-| `reveil-supabase.yml` | Requête quotidienne pour éviter la mise en pause de Supabase |
+| `reveil-supabase.yml` | Écriture quotidienne dans la base (évite la pause de Supabase) et se réactive tout seul |
 
 ---
 
 ## 14. Méthode de travail (vibe coding)
 
-- **Une fonctionnalité par demande** à l'IA, testée avant de passer à la suivante.
+- **Le maximum de fonctionnalités par livraison**, sans mettre en danger la sécurité ; chaque livraison est testée (voir le guide d'installation de la version).
 - Toujours donner à l'IA ce README (ou la section concernée) comme contexte.
 - Une branche par fonctionnalité (`v1-connexion`, `v1-horaires`…), fusion dans `main` après test.
 - Messages de commit clairs : `v1: ajoute la connexion nom + code`.
@@ -382,3 +401,11 @@ Développement local (facultatif) : `npm install`, copier `.env.example` en `.en
 | 15/12/2026 | Design validé (maquette `ISIPA-E-SCHOOL-maquette-etudiant.html`) : thème **clair par défaut** + thème sombre ; couleurs du blason (bleu, jaune, argent) ; titre « E-SCHOOL » seul (ISIPA figure déjà sur le logo) ; logo animé en **flottement doux (haut/bas)** ; fond en **rivière de lignes fines** animée ; transitions douces entre écrans ; indicateur hors ligne = petit bouton en haut à droite |
 | 15/12/2026 | V1.5 : **design validé appliqué** à toute l'application (thèmes clair/sombre, logo officiel, rivière de lignes animée, transitions, icônes SVG) ; **chef de section principal** (`percepteur.orea@gmail.com`) : lui seul voit la page « Chefs de section » et peut ajouter, réinitialiser ou retirer les autres chefs ; les autres chefs gardent tous les autres droits |
 | 15/12/2026 | V1.6 : promotions en **chiffres romains** avec **couleur fixe** (I bleu, II doré, III orange — non modifiable depuis le 15/12), suppression avec double sécurité (saisir SUPPRIMER), ajout de promotion ; **filières ouvrables** (liste des étudiants, renommer, supprimer) ; fiche étudiant (modifier, **changement de nom avec avertissement**, **blocage daté avec motif**) ; **codes en attente d'envoi** (chiffrés, effacés à la 1re connexion) ; **envoi en file** WhatsApp / SMS et **fiches imprimables** (pas d'envoi email automatique) ; **import PDF** ; **calendrier** avec dimanches et **jours fériés de la RDC** (modifiables) ; répétition hebdomadaire des cours ; fenêtres et notifications au style E-SCHOOL ; bouton lune/soleil à la place de l'avatar |
+| 18/12/2026 | Livraisons : **le maximum de fonctionnalités par livraison**, tant que la sécurité est assurée (fin de la règle « une fonctionnalité par demande ») |
+| 18/12/2026 | Correction : Promotion III en **orange** aussi dans la base ; jours fériés modifiables (règle de sécurité ajoutée) |
+| 18/12/2026 | Replays : enregistrement **uniquement audio** (même pour les cours en vidéo) ; fichiers écrits dans le dossier **E-SCHOOL** du PC de la salle, puis **déposés à la main** sur Google Drive par le chef de section (pas de connexion Google à paramétrer) |
+| 18/12/2026 | Compte Google dédié **isipa.eschool@gmail.com** (gratuit, 15 Go) ; dossier Drive partagé « tous les utilisateurs disposant du lien » (partage entre étudiants accepté) ; étudiants sans compte Google |
+| 18/12/2026 | Durée de visibilité des replays : **6 jours** (au lieu de 5) |
+| 18/12/2026 | V3 avancée dans la même livraison : messagerie façon WhatsApp (l'étudiant peut répondre), notifications ; **codes de présence supprimés pour le moment** |
+| 18/12/2026 | Supabase : réveil quotidien par une vraie écriture + réactivation automatique du réveil (GitHub coupe les tâches après 60 jours) + email en cas d'échec |
+| 18/12/2026 | Nouvelles actions serveur regroupées dans `gerer-etudiant` (aucune modification du fichier de déploiement des fonctions) |

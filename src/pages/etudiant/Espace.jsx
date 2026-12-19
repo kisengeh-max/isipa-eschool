@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, estErreurReseau } from '../../lib/supabase'
 import { lireCache, ecrireCache, viderCache, mettreEnFile, envoyerFile } from '../../lib/horsligne'
 import { lireRole, ecrireRole } from '../../lib/session'
@@ -11,6 +11,9 @@ import IndicateurHorsLigne from '../../composants/IndicateurHorsLigne'
 import BoutonTheme from '../../composants/BoutonTheme'
 import { LOGO } from '../../config'
 import { chargerFeries, ferieDuJour } from '../../lib/feries'
+import { verifierNotifications, desactiverNotifications } from '../../lib/notifications'
+import ReplaysEtudiant from './Replays'
+import MessagesEtudiant, { useMessagesEtudiant } from './Messages'
 
 const AVANCE_MINUTES = 15  // le bouton s'active 15 min avant le début
 
@@ -33,12 +36,25 @@ export default function EspaceEtudiant() {
   const [chargement, setChargement] = useState(true)
   const [maintenant, setMaintenant] = useState(new Date())
   const [rejoints, setRejoints] = useState({})
-  const [onglet, setOnglet] = useState('cours')
+  const [params, setParams] = useSearchParams()
+  const onglet = params.get('onglet') || 'cours'
+  const fil = onglet === 'messages' ? params.get('fil') : null
+  const setOnglet = (o) => setParams(o === 'cours' ? {} : { onglet: o }, { replace: true })
   const [feries, setFeries] = useState([])
+
+  const messagerie = useMessagesEtudiant(profil, enLigne)
+
+  // Ouvrir / fermer une discussion (le bouton « retour » du téléphone fonctionne aussi)
+  const ouvrirFil = (f) => setParams({ onglet: 'messages', fil: f })
+  const fermerFil = () => {
+    if ((window.history.state?.idx ?? 0) > 0) navigate(-1)
+    else setParams({ onglet: 'messages' }, { replace: true })
+  }
 
   const deconnecter = useCallback(async (message) => {
     if (message) sessionStorage.setItem('isipa-message', message)
-    await viderCache(['etudiant-profil', 'etudiant-horaires'])
+    await desactiverNotifications()
+    await viderCache(['etudiant-profil', 'etudiant-horaires', 'etudiant-messages', 'etudiant-replays'])
     ecrireRole(null)
     try { await supabase.auth.signOut({ scope: 'local' }) } catch { /* hors ligne */ }
     navigate('/connexion', { replace: true })
@@ -74,6 +90,7 @@ export default function EspaceEtudiant() {
     }
     setProfil(p)
     await ecrireCache('etudiant-profil', p)
+    verifierNotifications()
 
     const aujourdhui = dateISO()
     const { data: h, error: errH } = await supabase.from('horaires')
@@ -212,22 +229,18 @@ export default function EspaceEtudiant() {
         </div>
       )}
 
-      {onglet !== 'cours' && (
-        <div className="carte vide entree" key={onglet} style={{ marginTop: 20 }}>
-          <Icone nom={onglet === 'replays' ? 'casque' : 'bulle'} />
-          <div style={{ fontSize: '1.1rem', color: 'var(--texte)' }}>{onglet === 'replays' ? 'Replays' : 'Messages'}</div>
-          <p className="sous" style={{ marginTop: 6 }}>
-            {onglet === 'replays'
-              ? 'Bientôt : réécoutez les cours des 5 derniers jours, même sans Internet.'
-              : 'Bientôt : les messages de votre chef de section.'}
-          </p>
-        </div>
+      {onglet === 'replays' && <ReplaysEtudiant enLigne={enLigne} />}
+
+      {onglet === 'messages' && (
+        <MessagesEtudiant profil={profil} donnees={messagerie} fil={fil} ouvrirFil={ouvrirFil} fermerFil={fermerFil} />
       )}
 
       <nav className="nav-bas">
         <button className={onglet === 'cours' ? 'actif' : ''} onClick={() => setOnglet('cours')}><Icone nom="calendrier" />Cours</button>
         <button className={onglet === 'replays' ? 'actif' : ''} onClick={() => setOnglet('replays')}><Icone nom="casque" />Replays</button>
-        <button className={onglet === 'messages' ? 'actif' : ''} onClick={() => setOnglet('messages')}><Icone nom="bulle" />Messages</button>
+        <button className={onglet === 'messages' ? 'actif' : ''} onClick={() => setOnglet('messages')}>
+          <span className="avec-badge"><Icone nom="bulle" />{messagerie.nonLus > 0 && <b className="badge">{messagerie.nonLus > 99 ? '99+' : messagerie.nonLus}</b>}</span>Messages
+        </button>
       </nav>
     </main>
   )
