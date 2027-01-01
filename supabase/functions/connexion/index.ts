@@ -4,6 +4,7 @@ import {
   CORS, reponse, erreur, clientAdmin, clientPublic, normaliserCode, FORMAT_CODE,
   empreinteCode, motDePasseInterne, emailInterne, cleNom, lireJeton,
 } from "../_shared/outils.ts";
+import { envoyerBienvenue } from "../_shared/espace.ts";
 
 const ESSAIS_MAX_NOM = 5;      // par nom + appareil
 const ESSAIS_MAX_IP = 30;      // par adresse IP
@@ -43,7 +44,7 @@ Deno.serve(async (req) => {
 
   // 2. Recherche de l'étudiant par l'empreinte du code, puis vérification du nom
   const { data: etu } = await admin.from("etudiants")
-    .select("id, nom_tel_que_fourni, actif, promotion_id, bloque_jusqu, motif_blocage")
+    .select("id, nom_tel_que_fourni, actif, promotion_id, bloque_jusqu, motif_blocage, derniere_connexion")
     .eq("code_empreinte", await empreinteCode(code))
     .maybeSingle();
 
@@ -79,6 +80,11 @@ Deno.serve(async (req) => {
     .update({ session_active: sessionId || null, derniere_connexion: new Date().toISOString(), code_en_attente: null })
     .eq("id", etu.id);
   await noterEssai(true);
+
+  // Toute première connexion : message de bienvenue du chef de section (une seule fois)
+  if (!etu.derniere_connexion) {
+    try { await envoyerBienvenue(admin, etu.id, etu.nom_tel_que_fourni); } catch (e) { console.error("bienvenue", e); }
+  }
 
   // Nettoyage occasionnel du journal des essais
   if (Math.random() < 0.05) {

@@ -14,6 +14,11 @@ import { chargerFeries, ferieDuJour } from '../../lib/feries'
 import { verifierNotifications, desactiverNotifications } from '../../lib/notifications'
 import ReplaysEtudiant from './Replays'
 import MessagesEtudiant, { useMessagesEtudiant } from './Messages'
+import BarreBas from '../../composants/BarreBas'
+import AssistanceVideo, { CarteAide } from '../../composants/AssistanceVideo'
+import { useTheme } from '../../composants/useTheme'
+import { notificationsPossibles, permission, activerNotifications } from '../../lib/notifications'
+import { notifier } from '../../composants/Dialogues'
 
 const AVANCE_MINUTES = 15  // le bouton s'active 15 min avant le début
 
@@ -37,6 +42,8 @@ export default function EspaceEtudiant() {
   const [maintenant, setMaintenant] = useState(new Date())
   const [rejoints, setRejoints] = useState({})
   const [params, setParams] = useSearchParams()
+  const [theme, basculerTheme] = useTheme()
+  const [notif, setNotif] = useState(permission())
   const onglet = params.get('onglet') || 'cours'
   const fil = onglet === 'messages' ? params.get('fil') : null
   const setOnglet = (o) => setParams(o === 'cours' ? {} : { onglet: o }, { replace: true })
@@ -169,7 +176,6 @@ export default function EspaceEtudiant() {
         </div>
         <IndicateurHorsLigne compact />
         <BoutonTheme />
-        <button className="icone-bouton" onClick={() => deconnecter()} aria-label="Déconnexion" title="Déconnexion"><Icone nom="sortie" /></button>
       </header>
 
       {onglet === 'cours' && (
@@ -226,6 +232,35 @@ export default function EspaceEtudiant() {
 
           {majLe && <p className="aide centre" style={{ marginTop: 14 }}>Mis à jour le {dateHeure(majLe)}</p>}
           <div style={{ marginTop: 14 }}><Installer /></div>
+          <CarteAide role="etudiant" onOuvrir={() => setOnglet('aide')} />
+        </div>
+      )}
+
+      {onglet === 'aide' && (
+        <div className="cascade" key="aide">
+          <div className="titre-onglet"><h2>Assistance vidéo</h2></div>
+          <AssistanceVideo role="etudiant" />
+        </div>
+      )}
+
+      {onglet === 'compte' && (
+        <div className="cascade compte-etu" key="compte">
+          <div className="titre-onglet"><h2>Mon compte</h2></div>
+          <div className="carte pad">
+            <div className="ligne-compte"><Icone nom="compte" /><div><strong>{profil?.nom}</strong><small>{[profil?.promotion?.nom, profil?.filiere].filter(Boolean).join(' · ')}</small></div></div>
+            <div className="ligne-compte"><Icone nom={theme === 'sombre' ? 'soleil' : 'lune'} /><div><strong>Couleur de l'écran</strong><small>{theme === 'sombre' ? 'Fond sombre' : 'Fond blanc'}</small></div>
+              <button className="bouton petit" onClick={basculerTheme}>{theme === 'sombre' ? 'Passer au blanc' : 'Passer au sombre'}</button></div>
+            {notificationsPossibles() && (
+              <div className="ligne-compte"><Icone nom="cloche" /><div><strong>Notifications</strong>
+                <small>{notif === 'granted' ? 'Activées sur ce téléphone' : notif === 'denied' ? 'Bloquées : autorisez-les dans les réglages du navigateur' : 'Pour être prévenu des messages et des cours'}</small></div>
+                {notif === 'default' && <button className="bouton jaune petit" onClick={async () => { const r = await activerNotifications(); setNotif(permission()); notifier(r.ok ? 'Notifications activées.' : r.erreur, r.ok ? 'succes' : 'erreur') }}>Activer</button>}
+              </div>
+            )}
+            <div className="ligne-compte"><Icone nom="bouclier" /><div><strong>Un seul téléphone à la fois</strong><small>Si vous vous connectez sur un autre appareil, celui-ci sera déconnecté.</small></div></div>
+          </div>
+          <div style={{ marginTop: 14 }}><Installer /></div>
+          <CarteAide role="etudiant" onOuvrir={() => setOnglet('aide')} />
+          <button className="bouton plein danger" style={{ marginTop: 14 }} onClick={() => deconnecter()}><Icone nom="sortie" />Se déconnecter</button>
         </div>
       )}
 
@@ -235,13 +270,36 @@ export default function EspaceEtudiant() {
         <MessagesEtudiant profil={profil} donnees={messagerie} fil={fil} ouvrirFil={ouvrirFil} fermerFil={fermerFil} />
       )}
 
-      <nav className="nav-bas">
-        <button className={onglet === 'cours' ? 'actif' : ''} onClick={() => setOnglet('cours')}><Icone nom="calendrier" />Cours</button>
-        <button className={onglet === 'replays' ? 'actif' : ''} onClick={() => setOnglet('replays')}><Icone nom="casque" />Replays</button>
-        <button className={onglet === 'messages' ? 'actif' : ''} onClick={() => setOnglet('messages')}>
-          <span className="avec-badge"><Icone nom="bulle" />{messagerie.nonLus > 0 && <b className="badge">{messagerie.nonLus > 99 ? '99+' : messagerie.nonLus}</b>}</span>Messages
-        </button>
-      </nav>
+      <BarreBas
+        gauche={[
+          { cle: 'cours', libelle: 'Cours', icone: 'calendrier', actif: onglet === 'cours', action: () => setOnglet('cours') },
+          { cle: 'replays', libelle: 'Replays', icone: 'casque', actif: onglet === 'replays', action: () => setOnglet('replays') },
+        ]}
+        droite={[
+          { cle: 'messages', libelle: 'Messages', icone: 'bulle', actif: onglet === 'messages', badge: messagerie.nonLus, action: () => setOnglet('messages') },
+          { cle: 'compte', libelle: 'Compte', icone: 'compte', actif: onglet === 'compte', action: () => setOnglet('compte') },
+        ]}
+        vedette={vedette ? (fermer) => (
+          <section className="hero">
+            <span className={`direct ${etatCours(vedette, maintenant) === 'en-cours' ? '' : 'bientot'}`}>
+              {etatCours(vedette, maintenant) === 'en-cours' ? 'EN COURS' : 'COMMENCE BIENTÔT'}
+            </span>
+            <h2>{vedette.intitule_cours}</h2>
+            <p className="sous">{heureCourte(vedette.heure_debut)} – {heureCourte(vedette.heure_fin)}</p>
+            <button className="bouton jaune plein" disabled={!enLigne || !lien} onClick={() => { fermer(); rejoindre(vedette) }}>
+              <Icone nom="lecture" /> Rejoindre le cours
+            </button>
+          </section>
+        ) : null}
+        eventail={[
+          { cle: 'chef', libelle: 'Écrire au chef', icone: 'bulle', badge: messagerie.nonLusPrives.length, action: () => ouvrirFil('chef') },
+          { cle: 'annonces', libelle: 'Annonces', icone: 'annonce', badge: messagerie.nonLusAnnonces.length, action: () => ouvrirFil('annonces') },
+          { cle: 'aide', libelle: 'Assistance vidéo', icone: 'lecture', action: () => setOnglet('aide') },
+          { cle: 'telecharges', libelle: 'Mes cours téléchargés', icone: 'telecharger', action: () => setOnglet('replays') },
+          { cle: 'theme', libelle: theme === 'sombre' ? 'Fond blanc' : 'Fond sombre', icone: theme === 'sombre' ? 'soleil' : 'lune', action: basculerTheme },
+          { cle: 'sortie', libelle: 'Se déconnecter', icone: 'sortie', danger: true, action: () => deconnecter() },
+        ]}
+      />
     </main>
   )
 }

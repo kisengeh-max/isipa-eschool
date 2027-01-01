@@ -192,6 +192,12 @@ function Enregistrer({ promos, replays, reglages }) {
   return (
     <div className="grille-enr">
       <div>
+        {!E.sonMeetPossible() && !actif && (
+          <div className="consigne" style={{ marginTop: 0 }}>
+            <Icone nom="alerte" />
+            <div>Sur téléphone, seul le micro peut être enregistré. Pour enregistrer le cours Meet, utilisez <strong>Google Chrome sur l'ordinateur de la salle</strong>.</div>
+          </div>
+        )}
         {interrompu && !actif && (
           <div className="carte pad carte-alerte" style={{ marginBottom: 14 }}>
             <h3><Icone nom="alerte" /> Enregistrement interrompu</h3>
@@ -499,6 +505,8 @@ function Reglages({ reglages, recharger }) {
   const [cle, setCle] = useState(reglages.google_cle ?? '')
   const [test, setTest] = useState(null)
   const [occupe, setOccupe] = useState(false)
+  const dejaRegle = !!(reglages.drive_dossier && reglages.google_cle)
+  const [modifier, setModifier] = useState(false)
 
   useEffect(() => { setDossierDrive(reglages.drive_dossier ?? ''); setCle(reglages.google_cle ?? '') }, [reglages.drive_dossier, reglages.google_cle])
 
@@ -522,16 +530,27 @@ function Reglages({ reglages, recharger }) {
     <div className="grille-enr">
       <div className="carte pad">
         <h3 style={{ marginBottom: 12 }}>Dossier Google Drive des replays</h3>
+        {dejaRegle && !modifier ? (
+          <>
+            <div className="succes-bloc" style={{ marginTop: 0 }}>
+              <Icone nom="coche" />
+              <div><strong>Tout est réglé.</strong> Les fichiers déposés dans le dossier Drive apparaissent automatiquement chez les étudiants. Rien à faire ici.</div>
+            </div>
+            <a className="bouton plein" style={{ marginTop: 12 }} href={reglages.drive_dossier} target="_blank" rel="noreferrer"><Icone nom="nuage" />Ouvrir le dossier Google Drive</a>
+            <button className="bouton lien" style={{ marginTop: 10 }} onClick={() => setModifier(true)}>Modifier les réglages</button>
+          </>
+        ) : (<>
         <label>Lien du dossier Drive
           <input value={dossierDrive} onChange={(e) => setDossierDrive(e.target.value)} placeholder="https://drive.google.com/drive/folders/…" />
           <span className="aide">Dossier du compte isipa.eschool@gmail.com, partagé « Tous les utilisateurs disposant du lien » (Lecteur).</span>
         </label>
         <label>Clé Google (API)
           <input value={cle} onChange={(e) => setCle(e.target.value)} placeholder="AIza…" autoComplete="off" spellCheck={false} />
-          <span className="aide">Clé gratuite créée sur console.cloud.google.com, limitée à « Google Drive API ».</span>
+          <span className="aide">Clé fournie par le responsable du compte de l'école (commence par AIza).</span>
         </label>
         <button className="bouton jaune plein" onClick={enregistrer} disabled={occupe}><Icone nom="coche" />{occupe ? 'Vérification…' : 'Enregistrer et tester'}</button>
         {test && <p className={test.ok ? 'succes' : 'erreur'} style={{ marginTop: 12 }}>{test.texte}</p>}
+        </>)}
       </div>
       <div className="carte pad">
         <h3 style={{ marginBottom: 10 }}>Comment ça marche</h3>

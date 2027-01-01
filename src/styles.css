@@ -673,4 +673,95 @@ details summary{cursor:pointer;font-weight:800}
 .r-icone.rouge{background:linear-gradient(135deg,#ef4c61,#b0162a)}
 @media (prefers-reduced-motion:reduce){.bulle,.discussion.plein-ecran,.rec-point,.tourne{animation:none!important}}
 /* la pastille de promotion ne doit pas hériter du bloc « .promo » des pages Promotions */
-.pastille.promo{padding:3px 10px;flex-direction:row;gap:5px}
+.pastille.promo{display:inline-flex;padding:3px 10px;flex-direction:row;gap:5px;width:auto}
+
+/* =====================================================================
+   V2.1 — barre du bas façon FALCORA (téléphone)
+   Fond clair : barre bleue + rond blanc · Fond sombre : barre blanche + rond bleu
+   Le rond est entouré d'un anneau couleur barre puis d'un liseré couleur écran.
+   ===================================================================== */
+.barre-bas{--bb-fond:var(--bleu);--bb-icone:rgba(255,255,255,.78);--bb-actif:var(--jaune);--bb-centre:#ffffff;
+  position:fixed;z-index:50;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;
+  height:68px;border-radius:34px;background:var(--bb-fond);display:grid;grid-template-columns:1fr 1fr 86px 1fr 1fr;align-items:center;
+  box-shadow:0 0 0 5px var(--fond),0 14px 32px rgba(2,31,158,.35)}
+[data-theme="sombre"] .barre-bas{--bb-fond:#ffffff;--bb-icone:rgba(10,21,80,.58);--bb-actif:var(--bleu);--bb-centre:var(--bleu);
+  box-shadow:0 0 0 5px var(--fond),0 14px 32px rgba(0,0,0,.45)}
+.bb-bouton{height:100%;background:none;border:0;cursor:pointer;display:grid;place-content:center;justify-items:center;gap:3px;
+  color:var(--bb-icone);font-size:.7rem;font-weight:700;position:relative;-webkit-tap-highlight-color:transparent}
+.bb-bouton .ico{width:23px;height:23px}
+.bb-bouton.actif{color:var(--bb-actif);font-weight:900}
+.bb-bouton.actif .ico{animation:bb-saut .55s cubic-bezier(.34,1.56,.64,1)}
+.bb-bouton.actif::after{content:"";position:absolute;bottom:7px;width:5px;height:5px;border-radius:50%;background:var(--bb-actif)}
+@keyframes bb-saut{40%{transform:translateY(-8px) scale(1.18)}}
+.bb-libelle{white-space:nowrap}
+.barre-bas .badge{box-shadow:0 0 0 2px var(--bb-fond)}
+.bb-centre{justify-self:center;width:80px;height:80px;margin-top:-30px;border-radius:50%;border:5px solid var(--bb-fond);cursor:pointer;
+  background:var(--bb-centre);display:grid;place-items:center;padding:0;-webkit-tap-highlight-color:transparent;
+  box-shadow:0 0 0 5px var(--fond),0 12px 26px rgba(2,31,158,.35);transition:transform .5s cubic-bezier(.34,1.56,.64,1)}
+[data-theme="sombre"] .bb-centre{box-shadow:0 0 0 5px var(--fond),0 0 24px rgba(31,123,255,.55)}
+.bb-centre img{width:40px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25));pointer-events:none}
+.bb-centre.ouvert{transform:rotate(-18deg) scale(1.08)}
+.bb-centre:active{transform:scale(.94)}
+
+/* Éventail ouvert par le rond central */
+.bb-voile{position:fixed;inset:0;z-index:49;background:rgba(5,11,46,.42);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  display:flex;align-items:flex-end;justify-content:center;padding:0 12px calc(108px + env(safe-area-inset-bottom));animation:bb-voile .25s ease-out both}
+@keyframes bb-voile{from{opacity:0}}
+.bb-eventail{width:100%;max-width:520px;max-height:calc(100vh - 140px);overflow:auto;padding:16px;border-radius:28px;background:var(--carte-pleine);
+  border:1px solid var(--bord);box-shadow:0 20px 50px rgba(2,31,158,.3);animation:bb-monte .38s cubic-bezier(.22,.9,.3,1.1) both;transform-origin:50% 100%}
+@keyframes bb-monte{from{transform:translateY(40px) scale(.9);opacity:0}}
+.bb-vedette{margin-bottom:14px}
+.bb-grille{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 8px}
+.bb-tuile{background:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:7px;font-size:.78rem;font-weight:800;
+  color:var(--texte);text-align:center;line-height:1.2;animation:bb-tuile .4s cubic-bezier(.34,1.56,.64,1) both;animation-delay:calc(var(--i) * 35ms)}
+@keyframes bb-tuile{from{transform:translateY(16px) scale(.8);opacity:0}}
+.bb-rond{position:relative;width:56px;height:56px;border-radius:18px;display:grid;place-items:center;color:#fff;background:var(--degrade-bleu);
+  box-shadow:0 8px 18px rgba(0,71,216,.28)}
+.bb-rond .ico{width:26px;height:26px}
+.bb-tuile:nth-child(3n+2) .bb-rond{background:var(--degrade-jaune);color:#0a1550;box-shadow:0 8px 18px rgba(255,196,0,.3)}
+.bb-tuile.danger .bb-rond{background:linear-gradient(135deg,#ef4c61,#b0162a);box-shadow:0 8px 18px rgba(217,45,67,.3)}
+.bb-tuile:active .bb-rond{transform:scale(.92)}
+.bb-vedette .hero{margin:0}
+@media (prefers-reduced-motion:reduce){.bb-voile,.bb-eventail,.bb-tuile,.bb-bouton.actif .ico{animation:none!important}}
+.chef-app .barre-bas,.chef-app .bb-voile{display:none}
+@media (max-width:860px){.chef-app .barre-bas{display:grid}.chef-app .bb-voile{display:flex}}
+.page-etroite{padding-bottom:124px}
+@media (max-width:860px){.chef-principal{padding-bottom:124px}}
+
+/* Assistance vidéo */
+.carte-aide{display:flex;align-items:center;gap:14px;width:100%;margin-top:18px;padding:16px;cursor:pointer;text-align:left;color:#fff;border:0;
+  border-radius:var(--rayon);background:linear-gradient(135deg,#1f7bff,#0047d8 55%,#021f9e);box-shadow:0 14px 30px rgba(0,71,216,.3);position:relative;overflow:hidden}
+.carte-aide::after{content:"";position:absolute;right:-40px;top:-40px;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,rgba(254,246,5,.35),transparent 70%)}
+.carte-aide .ca-icone{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;flex-shrink:0;background:var(--degrade-jaune);color:#0a1550}
+.carte-aide .ca-icone .ico{width:28px;height:28px}
+.carte-aide strong{display:block;font-size:1.05rem;font-weight:900}
+.carte-aide small{color:rgba(255,255,255,.85);font-weight:600;font-size:.84rem}
+.carte-aide > .ico{margin-left:auto;position:relative;z-index:1}
+.video-aide{padding:0;overflow:hidden;margin-bottom:14px}
+.video-aide video{display:block;width:100%;max-height:78vh;background:#050b2e}
+.video-aide .va-bientot{aspect-ratio:16/9;display:grid;place-items:center;text-align:center;gap:6px;padding:16px;color:#fff;
+  background:linear-gradient(135deg,#0b2fb0,#050b2e)}
+.video-aide .va-bientot .ico{width:40px;height:40px;color:var(--jaune);margin:0 auto}
+.video-aide .va-corps{padding:14px 16px}
+.video-aide .va-corps strong{display:block;font-size:1.02rem;font-weight:900}
+.video-aide .va-corps p{color:var(--texte-2);font-size:.88rem;margin:4px 0 10px}
+.va-num{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;margin-right:8px;font-size:.8rem;font-weight:900;color:#0a1550;background:var(--degrade-jaune)}
+
+/* Premiers pas (chef) */
+.premiers-pas{padding:16px;margin-bottom:16px}
+.premiers-pas .pp-tete{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.premiers-pas .pp-tete strong{font-size:1.05rem;font-weight:900}
+.premiers-pas .pp-tete span{margin-left:auto;font-weight:900;color:var(--bleu)}
+[data-theme="sombre"] .premiers-pas .pp-tete span{color:var(--jaune)}
+.pp-barre{height:8px;border-radius:99px;background:rgba(0,71,216,.1);overflow:hidden;margin-bottom:10px}
+.pp-barre b{display:block;height:100%;border-radius:99px;background:var(--degrade-jaune);transition:width .6s}
+.pp-etape{display:flex;align-items:center;gap:10px;width:100%;padding:9px 4px;background:none;border:0;border-top:1px solid var(--bord);cursor:pointer;text-align:left;font-weight:700;font-size:.92rem}
+.pp-etape .pp-coche{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;border:2px solid var(--champ-bord);color:transparent}
+.pp-etape.fait .pp-coche{background:var(--vert);border-color:var(--vert);color:#fff}
+.pp-etape.fait .pp-texte{color:var(--texte-3);text-decoration:line-through}
+.pp-etape .pp-texte{flex:1}
+.pp-etape > .ico{color:var(--texte-3)}
+.compte-etu .ligne-compte{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--bord)}
+.compte-etu .ligne-compte:first-child{border-top:0}
+.compte-etu .ligne-compte > div{flex:1;min-width:0}
+.compte-etu .ligne-compte small{display:block;color:var(--texte-3);font-size:.8rem;font-weight:600}

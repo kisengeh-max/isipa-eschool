@@ -127,7 +127,7 @@ export default function Etudiants() {
                     </td>
                     <td className="masquable nowrap">{e.whatsapp || <span className="sous">—</span>}</td>
                     <td className="masquable"><span className={`pastille ${s.classe}`}><Icone nom={s.icone} />{s.texte}</span></td>
-                    <td><span className="sous">{e.derniere_connexion ? dateHeure(e.derniere_connexion) : 'Jamais connecté'}</span></td>
+                    <td><span className="sous">{e.derniere_connexion ? `Dernière connexion : ${dateHeure(e.derniere_connexion)}` : 'Jamais connecté'}</span></td>
                   </tr>
                 )
               })}

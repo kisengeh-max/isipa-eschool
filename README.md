@@ -409,3 +409,7 @@ Développement local (facultatif) : `npm install`, copier `.env.example` en `.en
 | 18/12/2026 | V3 avancée dans la même livraison : messagerie façon WhatsApp (l'étudiant peut répondre), notifications ; **codes de présence supprimés pour le moment** |
 | 18/12/2026 | Supabase : réveil quotidien par une vraie écriture + réactivation automatique du réveil (GitHub coupe les tâches après 60 jours) + email en cas d'échec |
 | 18/12/2026 | Nouvelles actions serveur regroupées dans `gerer-etudiant` (aucune modification du fichier de déploiement des fonctions) |
+| 01/01/2027 | V2.1 : barre du bas façon FALCORA (fond clair : barre bleue + rond blanc ; fond sombre : barre blanche + rond bleu), éventail d'outils au centre, onglet « Compte » pour l'étudiant |
+| 01/01/2027 | V2.1 : « Assistance vidéo » bien visible en bas de l'accueil (chef et étudiant), « Premiers pas » du chef, message de bienvenue automatique (modifiable), rappel 10 min avant chaque cours (pg_cron + pg_net), ménage de 3 fichiers inutilisés |
+| 01/01/2027 | Vidéos : 4 au total (3 chefs + 1 étudiants), voix produite par l'utilisateur à partir des textes découpés ; aucune mention du chef principal ni de Google Cloud |
+| 01/01/2027 | Travail direct sur le dépôt et sur Supabase par Claude (plus de zip) |

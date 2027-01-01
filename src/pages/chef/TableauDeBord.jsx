@@ -6,6 +6,8 @@ import { dateISO, dateLongue, heureCourte, moment } from '../../lib/dates'
 import Icone from '../../composants/Icone'
 import { couleurPromo } from '../../lib/promotions'
 import { nombreNonLusChef } from '../../lib/messagerie'
+import PremiersPas from './PremiersPas'
+import { CarteAide } from '../../composants/AssistanceVideo'
 
 export default function TableauDeBord() {
   const navigate = useNavigate()
@@ -77,6 +79,8 @@ export default function TableauDeBord() {
         </div>
       </div>
       {erreur && <p className="erreur marge">{erreur}</p>}
+
+      <PremiersPas promos={promos} etudiants={etudiants} />
 
       {raccourcis && (
         <div className="raccourcis cascade">
@@ -162,6 +166,7 @@ export default function TableauDeBord() {
         })}
       </div>
       {cours.length > 0 && <p className="aide" style={{ marginTop: 6 }}>« Ont rejoint » = étudiants ayant appuyé sur « Rejoindre le cours ». </p>}
+      <CarteAide role="chef" onOuvrir={() => navigate('/chef/aide')} />
     </>
   )
 }

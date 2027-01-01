@@ -6,12 +6,13 @@ import { ecrireRole } from '../../lib/session'
 import Icone from '../../composants/Icone'
 import IndicateurHorsLigne from '../../composants/IndicateurHorsLigne'
 import BoutonTheme from '../../composants/BoutonTheme'
-import Modale from '../../composants/Modale'
 import ChangerMotDePasse from './ChangerMotDePasse'
 import { nombreNonLusChef, ecouterTempsReel } from '../../lib/messagerie'
 import { verifierNotifications, desactiverNotifications } from '../../lib/notifications'
 import * as E from '../../lib/enregistreur'
 import { notifier } from '../../composants/Dialogues'
+import BarreBas from '../../composants/BarreBas'
+import { useTheme } from '../../composants/useTheme'
 
 // mobile : affiché dans la barre du bas (sinon dans « Plus »)
 const MENU = [
@@ -31,7 +32,7 @@ export default function DispositionChef() {
   const [mdpProvisoire, setMdpProvisoire] = useState(false)
   const [principal, setPrincipal] = useState(false)
   const [email, setEmail] = useState('')
-  const [plusOuvert, setPlusOuvert] = useState(false)
+  const [theme, basculerTheme] = useTheme()
   const [nonLus, setNonLus] = useState(0)
   const [rec, setRec] = useState(E.lireEtat())
 
@@ -52,7 +53,6 @@ export default function DispositionChef() {
     })()
   }, [navigate])
 
-  useEffect(() => { setPlusOuvert(false) }, [pathname])
 
   // Messages non lus (badge) : temps réel + vérification chaque minute
   useEffect(() => {
@@ -108,6 +108,7 @@ export default function DispositionChef() {
           </NavLink>
         ))}
         {principal && <NavLink to="/chef/chefs" className="lien-menu"><Icone nom="bouclier" />Chefs de section</NavLink>}
+        <NavLink to="/chef/aide" className={({ isActive }) => `lien-menu ${isActive ? 'active' : ''}`}><Icone nom="lecture" />Assistance vidéo</NavLink>
         <div className="bas">
           <div className="qui-chef"><span className="avatar">{initiales}</span><div><strong>{email}</strong><small>{NOM_APP}</small></div></div>
           <IndicateurHorsLigne className="plein" />
@@ -130,17 +131,32 @@ export default function DispositionChef() {
         </main>
       </div>
 
-      {/* ---------- Navigation du bas (téléphone) ---------- */}
-      <nav className="nav-bas">
-        {MENU.filter((m) => m.mobile).map((m) => (
-          <button key={m.to} className={pathname.startsWith(m.to) ? 'actif' : ''} onClick={() => navigate(m.to)}>
-            <span className="avec-badge"><Icone nom={m.icone} />{m.badge && nonLus > 0 && <b className="badge">{nonLus > 99 ? '99+' : nonLus}</b>}</span>{m.court}
+      {/* ---------- Barre du bas (téléphone), façon FALCORA ---------- */}
+      <BarreBas
+        gauche={[
+          { cle: 'tableau', libelle: 'Accueil', icone: 'tableau', actif: pathname.startsWith('/chef/tableau'), action: () => navigate('/chef/tableau') },
+          { cle: 'etudiants', libelle: 'Étudiants', icone: 'etudiants', actif: pathname.startsWith('/chef/etudiants'), action: () => navigate('/chef/etudiants') },
+        ]}
+        droite={[
+          { cle: 'horaires', libelle: 'Horaires', icone: 'calendrier', actif: pathname.startsWith('/chef/horaires'), action: () => navigate('/chef/horaires') },
+          { cle: 'messages', libelle: 'Messages', icone: 'bulle', actif: pathname.startsWith('/chef/messages'), badge: nonLus, action: () => navigate('/chef/messages') },
+        ]}
+        vedette={rec.statut === 'enregistre' || rec.statut === 'finalisation' ? (fermer) => (
+          <button className="pilule-rec" style={{ position: 'static', width: '100%', justifyContent: 'center' }} onClick={() => { fermer(); navigate('/chef/replays') }}>
+            <span className="rec-point" />Enregistrement en cours · {E.formatTemps(rec.secondesTotal)}
           </button>
-        ))}
-        <button className={plusOuvert || MENU.some((m) => !m.mobile && pathname.startsWith(m.to)) || pathname.startsWith('/chef/compte') || pathname.startsWith('/chef/chefs') ? 'actif' : ''} onClick={() => setPlusOuvert(true)}>
-          <Icone nom="points" />Plus
-        </button>
-      </nav>
+        ) : null}
+        eventail={[
+          { cle: 'enregistrer', libelle: 'Enregistrer un cours', icone: 'micro', action: () => navigate('/chef/replays?onglet=enregistrer') },
+          { cle: 'replays', libelle: 'Replays', icone: 'casque', action: () => navigate('/chef/replays?onglet=liste') },
+          { cle: 'promotions', libelle: 'Promotions', icone: 'promotion', action: () => navigate('/chef/promotions') },
+          principal ? { cle: 'chefs', libelle: 'Chefs de section', icone: 'bouclier', action: () => navigate('/chef/chefs') } : null,
+          { cle: 'aide', libelle: 'Assistance vidéo', icone: 'lecture', action: () => navigate('/chef/aide') },
+          { cle: 'compte', libelle: 'Mon compte', icone: 'compte', action: () => navigate('/chef/compte') },
+          { cle: 'theme', libelle: theme === 'sombre' ? 'Fond blanc' : 'Fond sombre', icone: theme === 'sombre' ? 'soleil' : 'lune', action: basculerTheme },
+          { cle: 'sortie', libelle: 'Déconnexion', icone: 'sortie', danger: true, action: deconnecter },
+        ]}
+      />
 
       {(rec.statut === 'enregistre' || rec.statut === 'finalisation') && !pathname.startsWith('/chef/replays') && (
         <button className="pilule-rec" onClick={() => navigate('/chef/replays')} aria-label="Enregistrement en cours">
@@ -148,20 +164,6 @@ export default function DispositionChef() {
         </button>
       )}
 
-      {plusOuvert && (
-        <Modale titre="Plus" onFermer={() => setPlusOuvert(false)}>
-          <div className="colonne-actions">
-            <div className="qui-chef" style={{ padding: '0 0 8px' }}><span className="avatar">{initiales}</span><div><strong>{email}</strong><small>Chef de section{principal ? ' principal' : ''}</small></div></div>
-            {MENU.filter((m) => !m.mobile).map((m) => (
-              <button key={m.to} className="bouton gauche" onClick={() => navigate(m.to)}><Icone nom={m.icone} />{m.nom}</button>
-            ))}
-            {principal && <button className="bouton gauche" onClick={() => navigate('/chef/chefs')}><Icone nom="bouclier" />Chefs de section</button>}
-            <button className="bouton gauche" onClick={() => navigate('/chef/compte')}><Icone nom="compte" />Mon compte</button>
-            <BoutonTheme avecTexte className="bouton gauche" />
-            <button className="bouton gauche danger" onClick={deconnecter}><Icone nom="sortie" />Déconnexion</button>
-          </div>
-        </Modale>
-      )}
     </div>
   )
 }

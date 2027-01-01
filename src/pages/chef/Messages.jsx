@@ -13,6 +13,8 @@ import Discussion, { Coches } from '../../composants/Discussion'
 import Icone from '../../composants/Icone'
 import Modale from '../../composants/Modale'
 import { confirmer, notifier } from '../../composants/Dialogues'
+import { supabase } from '../../lib/supabase'
+import { BIENVENUE_DEFAUT } from '../../lib/bienvenue'
 
 const deux = (n) => String(n).padStart(2, '0')
 function quand(iso) {
@@ -48,6 +50,7 @@ export default function Messages() {
   const [attente, setAttente] = useState([])
   const [recherche, setRecherche] = useState('')
   const [nouveau, setNouveau] = useState(false)
+  const [bienvenue, setBienvenue] = useState(false)
   const [cibleAnnonce, setCibleAnnonce] = useState('tous')
   const [aussiWhatsApp, setAussiWhatsApp] = useState(false)
   const [premierNonLu, setPremierNonLu] = useState(null)
@@ -191,6 +194,7 @@ export default function Messages() {
       <div className="outils">
         <button className="bouton jaune" onClick={() => ouvrir({ fil: 'annonces' })}><Icone nom="annonce" />Nouvelle annonce</button>
         <button className="bouton" onClick={() => setNouveau(true)}><Icone nom="plus" />Écrire à un étudiant</button>
+        <button className="bouton" onClick={() => setBienvenue(true)}><Icone nom="bulle" />Message de bienvenue</button>
       </div>
       {notificationsPossibles() && notif === 'default' && (
         <div className="carte pad carte-notif" style={{ marginBottom: 12 }}>
@@ -280,6 +284,8 @@ export default function Messages() {
         {mobile && panneau}
       </div>
 
+      {bienvenue && <MessageBienvenue onFermer={() => setBienvenue(false)} />}
+
       {nouveau && (
         <ChoixEtudiant etudiants={etudiants} promos={promos} onFermer={() => setNouveau(false)}
           onChoisir={(e) => { setNouveau(false); ouvrir({ etudiant: e.id }) }} />
@@ -304,6 +310,38 @@ function ChoixEtudiant({ etudiants, promos, onFermer, onChoisir }) {
         ))}
         {liste.length === 0 && <p className="aide centre">Aucun étudiant trouvé.</p>}
       </div>
+    </Modale>
+  )
+}
+
+/** Texte envoyé automatiquement à chaque étudiant lors de sa toute première connexion */
+function MessageBienvenue({ onFermer }) {
+  const [texte, setTexte] = useState(null)
+  const [occupe, setOccupe] = useState(false)
+  useEffect(() => {
+    supabase.from('reglages').select('valeur').eq('cle', 'message_bienvenue').maybeSingle()
+      .then(({ data }) => setTexte(data?.valeur?.trim() ? data.valeur : BIENVENUE_DEFAUT))
+  }, [])
+  async function enregistrer() {
+    setOccupe(true)
+    const { error } = await supabase.from('reglages').upsert({ cle: 'message_bienvenue', valeur: texte.trim(), modifie_le: new Date().toISOString() })
+    setOccupe(false)
+    if (error) return notifier('Enregistrement impossible.', 'erreur')
+    notifier('Message de bienvenue enregistré.')
+    onFermer()
+  }
+  return (
+    <Modale titre="Message de bienvenue" onFermer={onFermer}>
+      <p className="aide marge">Envoyé automatiquement, une seule fois, à chaque étudiant lors de sa toute première connexion. {'{prenom}'} est remplacé par le prénom de l'étudiant.</p>
+      {texte === null ? <p className="aide">Chargement…</p> : (
+        <>
+          <textarea rows={12} value={texte} onChange={(e) => setTexte(e.target.value)} maxLength={3000} style={{ width: '100%' }} />
+          <div className="outils" style={{ marginTop: 12, marginBottom: 0 }}>
+            <button className="bouton jaune" onClick={enregistrer} disabled={occupe || !texte.trim()}><Icone nom="coche" />Enregistrer</button>
+            <button className="bouton" onClick={() => setTexte(BIENVENUE_DEFAUT)}>Texte d'origine</button>
+          </div>
+        </>
+      )}
     </Modale>
   )
 }

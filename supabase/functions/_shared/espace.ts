@@ -8,7 +8,7 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { reponse, erreur, clientAdmin, lireJeton } from "./outils.ts";
 import { creerClesVapid, importerClePrivee, envoyerPush, type ClesVapid } from "./push.ts";
 
-export const ACTIONS_ESPACE = new Set(["replays_synchro", "replays_tester", "push_cle", "notifier"]);
+export const ACTIONS_ESPACE = new Set(["replays_synchro", "replays_tester", "push_cle", "notifier", "rappels"]);
 
 const JOURS_REPLAY = 6;                   // durée de visibilité d'un replay
 const SYNCHRO_MIN_MINUTES = 10;           // pas plus d'une lecture de Drive toutes les 10 minutes (sauf chef)
@@ -39,6 +39,8 @@ async function identifier(req: Request): Promise<Qui | Response> {
 }
 
 export async function actionsEspace(req: Request, corps: Record<string, unknown>): Promise<Response> {
+  // Rappels 10 min avant les cours : appelés chaque minute par la base (pg_cron), avec un jeton secret
+  if (corps.action === "rappels") return rappels(corps);
   const qui = await identifier(req);
   if (qui instanceof Response) return qui;
   const action = String(corps.action ?? "");
@@ -293,4 +295,93 @@ async function notifier(qui: Qui, messageId: string): Promise<Response> {
   }
   if (expires.length) await admin.from("abonnements_push").delete().in("endpoint", expires);
   return reponse({ ok: true, envoyes, appareils: abos.length });
+}
+
+// =====================================================================
+// MESSAGE DE BIENVENUE (première connexion d'un étudiant)
+// =====================================================================
+export const AUTEUR_SYSTEME = "00000000-0000-0000-0000-000000000000";
+export const BIENVENUE_DEFAUT = `Bienvenue sur ISIPA E-SCHOOL, {prenom} !
+
+Ici tu trouveras :
+• Cours : tes horaires et le bouton pour rejoindre le cours en direct
+• Replays : les cours enregistrés, pendant 6 jours, à écouter ou télécharger
+• Messages : pour poser tes questions au chef de section
+
+Conseil : installe l'application et active les notifications.
+Une vidéo d'aide t'attend en bas de l'accueil.
+
+Merci !`;
+
+/** Prénom : dernier mot du nom (NOM POSTNOM Prénom), avec une majuscule */
+export function prenom(nom: string): string {
+  const mots = (nom || "").trim().split(/\s+/).filter(Boolean);
+  const m = mots.length ? mots[mots.length - 1] : "";
+  return m ? m.charAt(0).toUpperCase() + m.slice(1).toLowerCase() : "";
+}
+
+export async function envoyerBienvenue(admin: SupabaseClient, etudiantId: string, nom: string): Promise<void> {
+  const { count } = await admin.from("messages").select("id", { count: "exact", head: true })
+    .eq("etudiant_id", etudiantId).eq("auteur", AUTEUR_SYSTEME);
+  if (count) return;                                    // déjà reçu
+  const { data: r } = await admin.from("reglages").select("valeur").eq("cle", "message_bienvenue").maybeSingle();
+  const modele = (r?.valeur ?? "").trim() || BIENVENUE_DEFAUT;
+  const p = prenom(nom);
+  const texte = (p ? modele.replace(/\{prenom\}/gi, p) : modele.replace(/,?\s*\{prenom\}/gi, "")).slice(0, 4000);
+  await admin.from("messages").insert({
+    id: crypto.randomUUID(), cible: "etudiant", etudiant_id: etudiantId, de_etudiant: false,
+    auteur: AUTEUR_SYSTEME, contenu: texte, notifie_le: new Date().toISOString(),
+  });
+}
+
+// =====================================================================
+// RAPPELS 10 MINUTES AVANT LE COURS
+// =====================================================================
+async function rappels(corps: Record<string, unknown>): Promise<Response> {
+  const admin = clientAdmin();
+  const { data: j } = await admin.from("reglages_prives").select("valeur").eq("cle", "rappel_jeton").maybeSingle();
+  if (!j?.valeur || corps.jeton !== j.valeur) return erreur("Non autorisé.", 403);
+  const ids = Array.isArray(corps.horaires) ? (corps.horaires as string[]).slice(0, 50) : [];
+  if (!ids.length) return reponse({ ok: true, envoyes: 0 });
+
+  const { data: cours } = await admin.from("horaires").select("id, promotion_id, heure_debut, intitule_cours, enseignant").in("id", ids);
+  if (!cours?.length) return reponse({ ok: true, envoyes: 0 });
+  const { data: promos } = await admin.from("promotions").select("id, nom");
+  const nomPromo = (id: number) => promos?.find((p) => p.id === id)?.nom ?? "Promotion";
+  const { data: abosChefs } = await admin.from("abonnements_push").select("endpoint, p256dh, auth").eq("est_chef", true);
+  const vapid = await clesVapid(admin);
+  let envoyes = 0;
+  const expires: string[] = [];
+
+  const envoyer = async (abos: { endpoint: string; p256dh: string; auth: string }[], charge: unknown) => {
+    for (let i = 0; i < abos.length; i += 25) {
+      const lot = abos.slice(i, i + 25);
+      const codes = await Promise.all(lot.map((a) => envoyerPush(a, charge, vapid, CONTACT)));
+      codes.forEach((c, k) => {
+        if (c >= 200 && c < 300) envoyes++;
+        else if (c === 404 || c === 410) expires.push(lot[k].endpoint);
+      });
+    }
+  };
+
+  for (const h of cours) {
+    const heure = String(h.heure_debut).slice(0, 5).replace(":", " h ");
+    const { data: etus } = await admin.from("etudiants").select("id").eq("promotion_id", h.promotion_id).eq("actif", true);
+    const idsEtu = (etus ?? []).map((e) => e.id);
+    if (idsEtu.length) {
+      const { data: abos } = await admin.from("abonnements_push").select("endpoint, p256dh, auth").in("etudiant_id", idsEtu);
+      await envoyer(abos ?? [], {
+        titre: "Votre cours commence dans 10 minutes",
+        corps: `${h.intitule_cours} à ${heure}${h.enseignant ? ` avec ${h.enseignant}` : ""}. Touchez pour rejoindre.`,
+        url: "#/etudiant", tag: `rappel-${h.id}`,
+      });
+    }
+    await envoyer(abosChefs ?? [], {
+      titre: `${nomPromo(h.promotion_id)} : cours dans 10 minutes`,
+      corps: `${h.intitule_cours} à ${heure}. Pensez à lancer l'enregistrement en salle.`,
+      url: "#/chef/replays?onglet=enregistrer", tag: `rappel-chef-${h.id}`,
+    });
+  }
+  if (expires.length) await admin.from("abonnements_push").delete().in("endpoint", expires);
+  return reponse({ ok: true, cours: cours.length, envoyes });
 }

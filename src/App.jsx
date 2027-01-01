@@ -16,6 +16,7 @@ import Chefs from './pages/chef/Chefs'
 import Filiere from './pages/chef/Filiere'
 import MessagesChef from './pages/chef/Messages'
 import ReplaysChef from './pages/chef/Replays'
+import AideChef from './pages/chef/Aide'
 
 function Accueil() {
   const role = lireRole()
@@ -54,6 +55,7 @@ export default function App() {
           <Route path="promotions/filiere/:id" element={<Filiere />} />
           <Route path="messages" element={<MessagesChef />} />
           <Route path="replays" element={<ReplaysChef />} />
+          <Route path="aide" element={<AideChef />} />
           <Route path="compte" element={<Compte />} />
           <Route path="chefs" element={<Chefs />} />
         </Route>
